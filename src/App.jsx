@@ -221,6 +221,8 @@ export default function App() {
     <div className="app-shell" id="app-shell">
       <FeedbackToast feedback={feedback} />
 
+      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
+
       {activeTab === 'home' && (
         <>
           <HomeHeader
@@ -295,8 +297,6 @@ export default function App() {
           />
         </main>
       )}
-
-      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
 
       <RecordSheet
         isOpen={isSheetOpen}

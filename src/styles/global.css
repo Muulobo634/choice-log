@@ -76,7 +76,7 @@ textarea:focus-visible {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 /* スクリーンリーダー向けの非表示テキスト */

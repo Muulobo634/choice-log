@@ -1,6 +1,6 @@
 .feedback-toast {
   position: fixed;
-  bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(124px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;

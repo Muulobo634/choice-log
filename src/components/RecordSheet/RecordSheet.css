@@ -364,9 +364,9 @@
   color: var(--moonlight-muted);
 }
 
-/* 下部保存ボタン領域 */
+/* 下部保存ボタン領域（右下のNetlifyバッジと重ならない余白を確保） */
 .record-sheet__footer {
-  padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 20px calc(56px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgba(244, 239, 224, 0.07);
   background: rgba(14, 27, 38, 0.96);
   flex-shrink: 0;
