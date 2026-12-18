@@ -133,11 +133,15 @@
   color: var(--moonlight-muted);
 }
 
-/* カテゴリー 2×2 グリッド */
+/* カテゴリー グリッド（奇数個の場合は最後の項目を横幅いっぱいに美しく配置） */
 .category-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 9px;
+}
+
+.category-option:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .category-option {

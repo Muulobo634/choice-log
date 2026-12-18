@@ -36,6 +36,14 @@ export const CATEGORIES = [
     softBg: 'rgba(152, 210, 184, 0.15)',
     placeholder: '例：好きな音楽を聴きながら散歩した',
   },
+  {
+    id: 'work',
+    label: '仕事',
+    subtitle: '業務・作業・連絡・段取り',
+    color: '#D4DCE6',
+    softBg: 'rgba(212, 220, 230, 0.15)',
+    placeholder: '例：溜まっていた資料の整理を終わらせた',
+  },
 ];
 
 export const CATEGORY_MAP = Object.fromEntries(

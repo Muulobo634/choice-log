@@ -34,6 +34,8 @@
   --cat-connect-bg: rgba(230, 170, 170, 0.14);
   --cat-play: #98d2b8;
   --cat-play-bg: rgba(152, 210, 184, 0.14);
+  --cat-work: #d4dce6;
+  --cat-work-bg: rgba(212, 220, 230, 0.14);
 
   /* カード・シートのサーフェス（夜空に溶け込む半透明グラス） */
   --card-bg: rgba(16, 29, 41, 0.72);

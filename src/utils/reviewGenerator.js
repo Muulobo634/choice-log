@@ -5,6 +5,7 @@ const CATEGORY_GENTLE_NOTES = {
   create: '自分の手で形にしたり工夫したりする時間があったようです。',
   connect: '誰かとのつながりややり取りを大切にした一日のようです。',
   play: '心をほぐしたり、好きなことを楽しむ時間を持てたようです。',
+  work: '目の前の仕事や役割にコツコツ向き合う時間があったようです。',
 };
 
 /**
@@ -14,12 +15,7 @@ const CATEGORY_GENTLE_NOTES = {
 export function generateDailyReview(todayEntries) {
   const totalCount = todayEntries.length;
 
-  const countsById = {
-    learn: 0,
-    create: 0,
-    connect: 0,
-    play: 0,
-  };
+  const countsById = Object.fromEntries(CATEGORIES.map((cat) => [cat.id, 0]));
 
   const reasonCounts = {};
 
@@ -178,7 +174,7 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
     (e) => e.date >= week.prevStartDate && e.date <= week.prevEndDate
   );
 
-  const countsById = { learn: 0, create: 0, connect: 0, play: 0 };
+  const countsById = Object.fromEntries(CATEGORIES.map((cat) => [cat.id, 0]));
   const countsByDate = {};
 
   for (const entry of weekEntries) {
