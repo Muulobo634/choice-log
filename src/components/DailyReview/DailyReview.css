@@ -1,0 +1,452 @@
+.daily-review {
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.review-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.review-header__date {
+  font-size: 0.78rem;
+  color: var(--moonlight-secondary);
+  letter-spacing: 0.06em;
+}
+
+.review-header__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.review-subtabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 29, 44, 0.72);
+  border: 1px solid rgba(244, 239, 224, 0.09);
+}
+
+.review-subtabs__btn {
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--moonlight-muted);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.review-subtabs__btn--active {
+  background: #23413d;
+  color: #e4f3ec;
+}
+
+.daily-review__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 今日の小さな発見カード */
+.discovery-card {
+  padding: 18px 18px 20px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    155deg,
+    rgba(24, 48, 72, 0.85) 0%,
+    rgba(16, 33, 44, 0.88) 100%
+  );
+  border: 1px solid rgba(154, 198, 234, 0.18);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.discovery-card__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.discovery-card__eyebrow h2 {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cat-create);
+  letter-spacing: 0.06em;
+}
+
+.discovery-card__star {
+  color: var(--cat-create);
+  font-size: 0.85rem;
+}
+
+.discovery-card__headline {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+  line-height: 1.5;
+}
+
+.discovery-card__detail {
+  font-size: 0.85rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}
+
+.discovery-card__reason-note {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(244, 239, 224, 0.08);
+  font-size: 0.8rem;
+  color: var(--cat-play);
+}
+
+.discovery-card__action {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  border: 1px solid rgba(138, 184, 166, 0.28);
+  color: var(--cat-play);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+/* 共通セクションカード */
+.review-section-card {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-section-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-section-card__title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.review-section-card__meta {
+  font-size: 0.78rem;
+  color: var(--moonlight-muted);
+}
+
+.review-section-card__opt {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 239, 224, 0.08);
+  color: var(--moonlight-muted);
+}
+
+/* カテゴリー別内訳バー */
+.category-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-breakdown__row {
+  display: grid;
+  grid-template-columns: 82px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+}
+
+.category-breakdown__label-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.category-breakdown__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.category-breakdown__name {
+  font-size: 0.82rem;
+  color: var(--moonlight-secondary);
+}
+
+.category-breakdown__bar-track {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 239, 224, 0.07);
+  overflow: hidden;
+}
+
+.category-breakdown__bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.35s var(--ease-gentle);
+}
+
+.category-breakdown__count {
+  font-size: 0.78rem;
+  color: var(--moonlight-muted);
+  text-align: right;
+}
+
+/* 1タップ振り返り質問 */
+.daily-question__prompt {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--moonlight-primary);
+}
+
+.daily-question__hint {
+  font-size: 0.76rem;
+  color: var(--moonlight-muted);
+  margin-top: -6px;
+}
+
+.memorable-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.memorable-option {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(244, 239, 224, 0.09);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.memorable-option--picked {
+  background: #25433f;
+  border-color: #79aa99;
+}
+
+.memorable-option__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.memorable-option__text {
+  flex: 1;
+  font-size: 0.86rem;
+  color: var(--moonlight-primary);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.memorable-option__badge {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(232, 195, 130, 0.18);
+  color: var(--cat-create);
+  flex-shrink: 0;
+}
+
+/* 今日の活動と理由の再評価 */
+.reflection-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reflection-item {
+  padding: 12px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 17, 26, 0.56);
+  border: 1px solid rgba(244, 239, 224, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reflection-item__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reflection-item__badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.reflection-item__time {
+  font-size: 0.74rem;
+  color: var(--moonlight-muted);
+}
+
+.reflection-item__memorable-tag {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--cat-create);
+}
+
+.reflection-item__content {
+  font-size: 0.9rem;
+  color: var(--moonlight-primary);
+  line-height: 1.5;
+}
+
+.reflection-item__reason-line {
+  font-size: 0.78rem;
+  color: var(--moonlight-secondary);
+}
+
+.reflection-item__reason-label {
+  color: var(--moonlight-muted);
+}
+
+.reflection-item__re-eval {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(106, 156, 137, 0.14);
+  border: 1px solid rgba(121, 170, 153, 0.28);
+  font-size: 0.8rem;
+  color: #dff0e8;
+  line-height: 1.5;
+}
+
+.reflection-item__re-eval-label {
+  color: var(--cat-play);
+  font-weight: 500;
+}
+
+.reflection-item__edit-trigger {
+  align-self: flex-start;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--sage-light);
+  padding: 2px 0;
+}
+
+.reflection-editor {
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(244, 239, 224, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.reflection-editor__note {
+  font-size: 0.74rem;
+  color: var(--moonlight-muted);
+}
+
+.reflection-editor__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reflection-chip {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(244, 239, 224, 0.11);
+  color: var(--moonlight-secondary);
+  font-size: 0.75rem;
+}
+
+.reflection-chip--selected {
+  background: #2c4f49;
+  border-color: #79aa99;
+  color: #e2f2eb;
+}
+
+.reflection-editor__input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(7, 15, 24, 0.7);
+  border: 1px solid rgba(244, 239, 224, 0.14);
+  color: var(--moonlight-primary);
+  font-size: 0.84rem;
+}
+
+.reflection-editor__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reflection-editor__save {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: #2c4f49;
+  border: 1px solid #79aa99;
+  color: #e2f2eb;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.reflection-editor__clear {
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  color: var(--moonlight-muted);
+}
+
+/* 準備中カード（ステップ 2-2 / 2-3 用） */
+.review-placeholder-card {
+  padding: 24px 20px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-placeholder-card__badge {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  color: var(--cat-play);
+}
+
+.review-placeholder-card__title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.review-placeholder-card__body {
+  font-size: 0.83rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}

@@ -1,0 +1,224 @@
+.today-choices {
+  padding: 18px 20px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.today-choices__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.today-choices__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+  letter-spacing: 0.04em;
+}
+
+.today-choices__count {
+  font-size: 0.78rem;
+  color: var(--moonlight-muted);
+}
+
+.today-choices__empty-card {
+  padding: 22px 20px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.today-choices__empty-lead {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--moonlight-primary);
+}
+
+.today-choices__empty-body {
+  font-size: 0.83rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}
+
+.today-choices__empty-action {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  border: 1px solid rgba(138, 184, 166, 0.28);
+  color: var(--cat-play);
+  font-size: 0.84rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.today-choices__empty-action:hover {
+  background: rgba(106, 156, 137, 0.26);
+}
+
+.today-choices__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.choice-card {
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(10px);
+  transition: background-color 0.25s ease;
+  animation: cardAppear 0.35s var(--ease-gentle);
+}
+
+@keyframes cardAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.choice-card__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
+.choice-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.choice-card__badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.choice-card__time {
+  font-size: 0.75rem;
+  color: var(--moonlight-muted);
+}
+
+.choice-card__delete-btn {
+  margin-left: auto;
+  font-size: 0.73rem;
+  color: var(--moonlight-muted);
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  opacity: 0.75;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.choice-card__delete-btn:hover {
+  opacity: 1;
+  color: var(--moonlight-secondary);
+}
+
+.choice-card__confirm-group {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.choice-card__confirm-yes {
+  font-size: 0.73rem;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(230, 170, 170, 0.18);
+  color: #f0b8b8;
+}
+
+.choice-card__confirm-no {
+  font-size: 0.73rem;
+  padding: 3px 8px;
+  color: var(--moonlight-secondary);
+}
+
+.choice-card__content {
+  font-size: 0.96rem;
+  font-weight: 500;
+  color: var(--moonlight-primary);
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.choice-card__extras {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(244, 239, 224, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--moonlight-secondary);
+}
+
+.choice-card__extra-label {
+  color: var(--moonlight-muted);
+}
+
+.choice-card__reason,
+.choice-card__satisfaction {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.choice-card__stars {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+.choice-card__star {
+  font-size: 0.75rem;
+  color: rgba(244, 239, 224, 0.2);
+}
+
+.choice-card__star--filled {
+  color: var(--cat-create);
+}
+
+.choice-card__satisfaction-text {
+  font-size: 0.76rem;
+  color: var(--moonlight-muted);
+}
+
+.choice-card__memo {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.today-choices__past-note {
+  margin-top: 4px;
+  font-size: 0.77rem;
+  color: var(--moonlight-muted);
+  text-align: center;
+  line-height: 1.5;
+}

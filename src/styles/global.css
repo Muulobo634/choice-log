@@ -1,0 +1,93 @@
+@import './variables.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--ground-deep);
+  color: var(--moonlight-primary);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  /* PC画面で開いたときも周囲が静かな夜空になる背景 */
+  background: radial-gradient(
+    circle at 50% 0%,
+    #132440 0%,
+    #091322 55%,
+    #060c14 100%
+  );
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--sage-light);
+  outline-offset: 2px;
+}
+
+/* スマートフォン最優先の中央コンテナ（PC表示時もスマホ比率で美しく表示） */
+.app-shell {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(
+    180deg,
+    var(--sky-upper) 0%,
+    var(--ground-surface) 58%,
+    var(--ground-deep) 100%
+  );
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.55);
+}
+
+.app-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+}
+
+/* スクリーンリーダー向けの非表示テキスト */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

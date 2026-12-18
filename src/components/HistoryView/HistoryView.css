@@ -1,0 +1,313 @@
+.history-view {
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.history-header {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-header__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.history-header__eyebrow {
+  font-size: 0.78rem;
+  color: var(--moonlight-secondary);
+  letter-spacing: 0.06em;
+}
+
+.history-header__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+  letter-spacing: 0.05em;
+}
+
+.history-header__stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.history-header__stat-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 29, 44, 0.72);
+  border: 1px solid rgba(244, 239, 224, 0.1);
+  font-size: 0.74rem;
+  color: var(--moonlight-secondary);
+}
+
+/* カテゴリー絞り込みチップ */
+.history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.history-filter-chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(244, 239, 224, 0.11);
+  color: var(--moonlight-secondary);
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.history-filter-chip--active {
+  background: #2c4f49;
+  border-color: #79aa99;
+  color: #e2f2eb;
+}
+
+.history-filter-chip__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* 空状態カード */
+.history-empty-card {
+  padding: 22px 20px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-empty-card__title {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.history-empty-card__body {
+  font-size: 0.83rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}
+
+/* 日付グループ */
+.history-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.history-day-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-day-group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(244, 239, 224, 0.08);
+}
+
+.history-day-group__date {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--moonlight-secondary);
+  letter-spacing: 0.03em;
+}
+
+.history-day-group__today {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  color: var(--cat-play);
+  font-size: 0.68rem;
+}
+
+.history-day-group__count {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--moonlight-muted);
+}
+
+.history-day-group__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.history-card {
+  padding: 14px 15px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.history-card__top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.history-card__highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.history-card__highlight-tag {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(232, 195, 130, 0.14);
+  color: var(--cat-create);
+}
+
+.history-card__content {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--moonlight-primary);
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.history-card__extras {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(244, 239, 224, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: var(--moonlight-secondary);
+}
+
+.history-card__line {
+  line-height: 1.5;
+}
+
+.history-card__reflection {
+  font-size: 0.79rem;
+  color: var(--cat-play);
+  line-height: 1.5;
+}
+
+/* データのバックアップと復元カード */
+.backup-card {
+  margin-top: 6px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.backup-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.backup-card__title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.backup-card__tag {
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  color: var(--cat-play);
+}
+
+.backup-card__desc {
+  font-size: 0.79rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.6;
+}
+
+.backup-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-top: 2px;
+}
+
+.backup-btn {
+  padding: 10px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 0.77rem;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.backup-btn--primary {
+  background: #25433f;
+  border: 1px solid #79aa99;
+  color: #e2f2eb;
+}
+
+.backup-btn--primary:hover {
+  background: #2c4f49;
+}
+
+.backup-btn--secondary {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(244, 239, 224, 0.14);
+  color: var(--moonlight-primary);
+}
+
+.backup-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.backup-card__notice {
+  padding: 8px 11px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.backup-card__notice--success {
+  background: rgba(106, 156, 137, 0.16);
+  border: 1px solid rgba(121, 170, 153, 0.32);
+  color: #dff0e8;
+}
+
+.backup-card__notice--error {
+  background: rgba(230, 170, 170, 0.14);
+  border: 1px solid rgba(230, 170, 170, 0.34);
+  color: #f3c6c6;
+}
+
+.backup-card__privacy {
+  font-size: 0.72rem;
+  color: var(--moonlight-muted);
+  line-height: 1.5;
+}
+

@@ -1,0 +1,61 @@
+:root {
+  /* 夜空のカラーパレット */
+  --sky-zenith: #081024;
+  --sky-upper: #0b132b;
+  --sky-middle: #152847;
+  --sky-horizon: #1e3a4c;
+  --sky-mist: rgba(118, 173, 170, 0.14);
+
+  /* 自然・森のシルエットと地面 */
+  --nature-ridge-far: #152d2b;
+  --nature-ridge-mid: #0e211f;
+  --nature-forest-near: #091514;
+  --ground-surface: #0a1519;
+  --ground-deep: #071014;
+
+  /* 自然のアクセント（落ち着いたセージグリーン） */
+  --sage-primary: #6a9c89;
+  --sage-light: #8ab8a6;
+  --sage-deep: #264741;
+  --sage-subtle: rgba(106, 156, 137, 0.16);
+
+  /* 文字色と基本の星明かり（目に優しい月光色） */
+  --moonlight-primary: #f4efe0;
+  --moonlight-secondary: #c4ced8;
+  --moonlight-muted: #8899aa;
+  --moonlight-faint: rgba(244, 239, 224, 0.45);
+
+  /* 4つのカテゴリーの星明かりカラー */
+  --cat-learn: #9ac6ea;
+  --cat-learn-bg: rgba(154, 198, 234, 0.14);
+  --cat-create: #e8c382;
+  --cat-create-bg: rgba(232, 195, 130, 0.14);
+  --cat-connect: #e6aaaa;
+  --cat-connect-bg: rgba(230, 170, 170, 0.14);
+  --cat-play: #98d2b8;
+  --cat-play-bg: rgba(152, 210, 184, 0.14);
+
+  /* カード・シートのサーフェス（夜空に溶け込む半透明グラス） */
+  --card-bg: rgba(16, 29, 41, 0.72);
+  --card-bg-hover: rgba(21, 37, 52, 0.84);
+  --card-border: rgba(244, 239, 224, 0.09);
+  --sheet-bg: #101e2a;
+  --sheet-surface: rgba(255, 255, 255, 0.04);
+  --sheet-border: rgba(244, 239, 224, 0.11);
+
+  /* フォント設定 */
+  --font-sans: 'Zen Kaku Gothic New', 'Noto Sans JP', -apple-system,
+    BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+
+  /* 角丸・余白・影 */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+
+  --shadow-soft: 0 10px 30px rgba(3, 8, 18, 0.45);
+  --shadow-sheet: 0 -12px 40px rgba(2, 7, 15, 0.7);
+
+  /* アニメーション速度 */
+  --ease-gentle: cubic-bezier(0.22, 1, 0.36, 1);
+}

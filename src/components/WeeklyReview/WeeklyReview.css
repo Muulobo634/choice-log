@@ -1,0 +1,266 @@
+.weekly-review {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 1週間の星空成果カード */
+.weekly-sky-card {
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    160deg,
+    rgba(20, 41, 64, 0.88) 0%,
+    rgba(13, 28, 39, 0.92) 100%
+  );
+  border: 1px solid rgba(154, 198, 234, 0.18);
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+.weekly-sky-card__canvas {
+  position: relative;
+  height: 122px;
+  background: linear-gradient(
+    180deg,
+    var(--sky-zenith) 0%,
+    var(--sky-upper) 42%,
+    var(--sky-middle) 100%
+  );
+  border-bottom: 1px solid rgba(244, 239, 224, 0.08);
+  overflow: hidden;
+}
+
+.weekly-sky-card__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.weekly-sky-card__star {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background-color: #fbf8ef;
+  box-shadow: 0 0 9px 2px var(--star-color, #f4efe0);
+}
+
+.weekly-sky-card__range {
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  font-size: 0.72rem;
+  color: var(--moonlight-secondary);
+  letter-spacing: 0.04em;
+}
+
+.weekly-sky-card__total-pill {
+  position: absolute;
+  right: 12px;
+  top: 9px;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 22, 34, 0.72);
+  border: 1px solid rgba(244, 239, 224, 0.14);
+  font-size: 0.72rem;
+  color: var(--cat-create);
+}
+
+.weekly-sky-card__body {
+  padding: 16px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.weekly-sky-card__headline {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+  line-height: 1.5;
+}
+
+.weekly-sky-card__detail {
+  font-size: 0.84rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}
+
+/* 7日間の記録リズム */
+.week-days-strip {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.week-day-pill {
+  padding: 7px 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(244, 239, 224, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.week-day-pill--lit {
+  background: rgba(106, 156, 137, 0.16);
+  border-color: rgba(121, 170, 153, 0.34);
+}
+
+.week-day-pill--today {
+  border-color: rgba(232, 195, 130, 0.55);
+}
+
+.week-day-pill__label {
+  font-size: 0.68rem;
+  color: var(--moonlight-muted);
+}
+
+.week-day-pill--today .week-day-pill__label {
+  color: var(--moonlight-primary);
+  font-weight: 600;
+}
+
+.week-day-pill__dot {
+  font-size: 0.75rem;
+  color: rgba(244, 239, 224, 0.22);
+  line-height: 1.1;
+}
+
+.week-day-pill--lit .week-day-pill__dot {
+  color: var(--cat-create);
+}
+
+.week-day-pill__count {
+  min-height: 13px;
+  font-size: 0.66rem;
+  color: var(--cat-play);
+}
+
+/* 前週との比較 */
+.weekly-comparison__counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.weekly-comparison__pill {
+  font-size: 0.74rem;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 239, 224, 0.07);
+  color: var(--moonlight-secondary);
+}
+
+.weekly-comparison__pill--now {
+  background: #25433f;
+  color: #e2f2eb;
+}
+
+.weekly-comparison__arrow {
+  font-size: 0.75rem;
+  color: var(--moonlight-muted);
+}
+
+.weekly-comparison__text {
+  font-size: 0.84rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}
+
+/* デイリーからの引き継ぎ印象選択 */
+.weekly-daily-picks {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(232, 195, 130, 0.08);
+  border: 1px solid rgba(232, 195, 130, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.weekly-daily-picks__label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--cat-create);
+}
+
+.weekly-daily-picks__list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.weekly-daily-picks__item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  color: var(--moonlight-primary);
+}
+
+.weekly-daily-picks__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.weekly-daily-picks__date {
+  font-size: 0.73rem;
+  color: var(--moonlight-muted);
+  flex-shrink: 0;
+}
+
+.weekly-option__date {
+  font-size: 0.72rem;
+  color: var(--moonlight-muted);
+  flex-shrink: 0;
+}
+
+/* 今週の活動一覧 */
+.weekly-entry-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.weekly-entry-item {
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 17, 26, 0.56);
+  border: 1px solid rgba(244, 239, 224, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.weekly-entry-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-entry-item__date {
+  font-size: 0.74rem;
+  color: var(--moonlight-muted);
+}
+
+.weekly-entry-item__content {
+  font-size: 0.88rem;
+  color: var(--moonlight-primary);
+  line-height: 1.5;
+}
+
+.weekly-entry-item__reflection {
+  font-size: 0.77rem;
+  color: var(--cat-play);
+  line-height: 1.45;
+}

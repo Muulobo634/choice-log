@@ -1,0 +1,501 @@
+.sky-scene {
+  position: relative;
+  width: 100%;
+  height: 344px;
+  margin-top: -60px;
+  padding-top: 60px;
+  background-color: var(--sky-zenith);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* 美星町のリアルな夜空と高原の風景（星が際立つよう少し深みのある暗さに調整） */
+.sky-scene__backdrop {
+  position: absolute;
+  inset: 0;
+  background-image: url('/bisei-night-sky.jpg');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  filter: brightness(0.68) contrast(1.08) saturate(0.92);
+  pointer-events: none;
+}
+
+.sky-scene__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    rgba(5, 11, 24, 0.14) 0%,
+    rgba(4, 9, 20, 0.46) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 上部ヘッダーを読みやすくするごく自然な暗めグラデーション */
+.sky-scene__scrim-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 96px;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 10, 20, 0.82) 0%,
+    rgba(5, 10, 20, 0.3) 65%,
+    rgba(5, 10, 20, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 下部のカード領域へシームレスに溶け込ませるフェード */
+.sky-scene__scrim-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 78px;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 21, 25, 0) 0%,
+    rgba(10, 21, 25, 0.68) 62%,
+    var(--ground-surface) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sky-scene__stage {
+  position: absolute;
+  inset: 52px 0 46px;
+  z-index: 3;
+}
+
+/* 星座の線レイヤー */
+.sky-scene__constellation-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.constellation-line {
+  vector-effect: non-scaling-stroke;
+  transition: stroke 0.6s ease, stroke-opacity 0.6s ease;
+}
+
+.constellation-line--guide {
+  stroke: rgba(244, 239, 224, 0.17);
+  stroke-width: 0.85;
+  stroke-dasharray: 2.5 3.5;
+}
+
+.constellation-line--lit {
+  stroke: rgba(244, 239, 224, 0.82);
+  stroke-width: 1.3;
+}
+
+/* まだ灯っていない星座のガイド星（控えめな小さな光点） */
+.constellation-guide-star {
+  position: absolute;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background-color: rgba(244, 239, 224, 0.32);
+  box-shadow: 0 0 6px rgba(244, 239, 224, 0.22);
+  pointer-events: none;
+}
+
+/* 記録で灯ったあなたの星（本物の1等星のような多層グロー＋十字光条） */
+.choice-star {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  padding: 0;
+  transition: transform 0.3s var(--ease-gentle);
+}
+
+.choice-star:hover,
+.choice-star--selected {
+  transform: translate(-50%, -50%) scale(1.22);
+  z-index: 5;
+}
+
+.choice-star__halo {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--star-color, #f4efe0) 0%,
+    rgba(244, 239, 224, 0.16) 36%,
+    transparent 74%
+  );
+  opacity: 0.88;
+  animation: choiceStarBreath var(--twinkle-duration, 4.2s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+.choice-star--companion .choice-star__halo {
+  width: 24px;
+  height: 24px;
+  opacity: 0.68;
+}
+
+/* 繊細な十字の回折光条（ディフラクション・スパイク） */
+.choice-star__rays {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  animation: starRaysTwinkle var(--twinkle-duration, 4.2s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+.choice-star--companion .choice-star__rays {
+  width: 18px;
+  height: 18px;
+}
+
+.choice-star__rays::before,
+.choice-star__rays::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+}
+
+/* 横方向の細い光条 */
+.choice-star__rays::before {
+  width: 100%;
+  height: 1.4px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--star-color, #f4efe0) 32%,
+    #ffffff 50%,
+    var(--star-color, #f4efe0) 68%,
+    transparent 100%
+  );
+}
+
+/* 縦方向の細い光条 */
+.choice-star__rays::after {
+  width: 1.4px;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--star-color, #f4efe0) 32%,
+    #ffffff 50%,
+    var(--star-color, #f4efe0) 68%,
+    transparent 100%
+  );
+}
+
+.choice-star__core {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow:
+    0 0 4px 1px #ffffff,
+    0 0 11px 3px var(--star-color, #f4efe0),
+    0 0 22px 5px rgba(244, 239, 224, 0.25);
+}
+
+.choice-star--companion .choice-star__core {
+  width: 5.5px;
+  height: 5.5px;
+  box-shadow:
+    0 0 3px 1px #ffffff,
+    0 0 8px 2px var(--star-color, #f4efe0);
+}
+
+.choice-star--selected .choice-star__core {
+  box-shadow:
+    0 0 6px 2px #ffffff,
+    0 0 16px 4.5px var(--star-color, #f4efe0),
+    0 0 28px 8px rgba(244, 239, 224, 0.35);
+}
+
+@keyframes choiceStarBreath {
+  0%,
+  100% {
+    transform: scale(0.84);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.98;
+  }
+}
+
+@keyframes starRaysTwinkle {
+  0%,
+  100% {
+    transform: scale(0.82);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+/* 新しく記録された星が山の稜線から夜空へ昇り、きらめく演出 */
+.choice-star--new {
+  z-index: 6;
+  animation: starRiseFromForest 1.4s var(--ease-gentle) forwards;
+}
+
+.choice-star--new .choice-star__rays {
+  animation: starIgniteRays 1.4s var(--ease-gentle) forwards;
+}
+
+@keyframes starRiseFromForest {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 96px)) scale(0.3);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, calc(-50% - 4px)) scale(1.38);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes starIgniteRays {
+  0% {
+    transform: scale(0.2) rotate(-25deg);
+    opacity: 0;
+  }
+  58% {
+    transform: scale(1.65) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.92;
+  }
+}
+
+.choice-star__ripple {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.5px solid var(--star-color, #f4efe0);
+  pointer-events: none;
+  animation: starRipple 1.6s ease-out 0.35s forwards;
+  opacity: 0;
+}
+
+.choice-star__ripple--outer {
+  border-width: 1px;
+  border-color: rgba(244, 239, 224, 0.72);
+  animation: starRippleOuter 1.95s ease-out 0.52s forwards;
+}
+
+@keyframes starRipple {
+  0% {
+    transform: scale(0.7);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(3.6);
+    opacity: 0;
+  }
+}
+
+@keyframes starRippleOuter {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(4.8);
+    opacity: 0;
+  }
+}
+
+/* 下部の星座ステータスバッジ */
+.sky-scene__constellation-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.constellation-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(9, 18, 28, 0.74);
+  border: 1px solid rgba(244, 239, 224, 0.16);
+  backdrop-filter: blur(10px);
+  color: var(--moonlight-primary);
+  font-size: 0.74rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.constellation-pill:hover {
+  border-color: rgba(244, 239, 224, 0.32);
+}
+
+.constellation-pill--complete {
+  background: rgba(34, 62, 58, 0.82);
+  border-color: rgba(232, 195, 130, 0.45);
+}
+
+.constellation-pill__icon {
+  color: var(--cat-create);
+  font-size: 0.76rem;
+}
+
+.constellation-pill__name {
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+
+.constellation-pill__progress {
+  margin-left: 3px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 239, 224, 0.1);
+  color: var(--cat-play);
+  font-size: 0.69rem;
+}
+
+.constellation-pill--complete .constellation-pill__progress {
+  background: rgba(232, 195, 130, 0.2);
+  color: var(--cat-create);
+}
+
+/* 星タップ時 / 星座案内時の記憶カード */
+.sky-scene__memory-card {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 50px;
+  z-index: 7;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(11, 21, 33, 0.9);
+  border: 1px solid rgba(244, 239, 224, 0.18);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-soft);
+  animation: fadeUpGentle 0.26s var(--ease-gentle);
+}
+
+.sky-scene__memory-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 3px;
+  font-size: 0.74rem;
+  color: var(--moonlight-secondary);
+}
+
+.sky-scene__memory-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sky-scene__memory-cat {
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.sky-scene__memory-star-name {
+  color: var(--cat-create);
+  font-size: 0.72rem;
+}
+
+.sky-scene__memory-date {
+  color: var(--moonlight-muted);
+}
+
+.sky-scene__memory-close {
+  margin-left: auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--moonlight-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sky-scene__memory-content {
+  font-size: 0.87rem;
+  color: var(--moonlight-primary);
+  line-height: 1.48;
+}
+
+.sky-scene__memory-sub {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.5;
+}
+
+/* 記録0件時の静かなひとこと */
+.sky-scene__empty-whisper {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 52px;
+  z-index: 4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sky-scene__empty-sub {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(8, 16, 26, 0.6);
+  backdrop-filter: blur(6px);
+  font-size: 0.76rem;
+  color: var(--moonlight-secondary);
+}
+
+@keyframes fadeUpGentle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
