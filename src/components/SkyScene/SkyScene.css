@@ -13,7 +13,7 @@
 .sky-scene__backdrop {
   position: absolute;
   inset: 0;
-  background-image: url('/bisei-night-sky.jpg');
+  background-image: url('/bisei-night-sky.webp');
   background-size: cover;
   background-position: center bottom;
   background-repeat: no-repeat;

@@ -25,7 +25,7 @@
   --moonlight-muted: #8899aa;
   --moonlight-faint: rgba(244, 239, 224, 0.45);
 
-  /* 4つのカテゴリーの星明かりカラー */
+  /* 5つのカテゴリーの星明かりカラー */
   --cat-learn: #9ac6ea;
   --cat-learn-bg: rgba(154, 198, 234, 0.14);
   --cat-create: #e8c382;
@@ -46,8 +46,8 @@
   --sheet-border: rgba(244, 239, 224, 0.11);
 
   /* フォント設定 */
-  --font-sans: 'Zen Kaku Gothic New', 'Noto Sans JP', -apple-system,
-    BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', sans-serif;
+  --font-sans: 'Zen Kaku Gothic New', -apple-system, BlinkMacSystemFont,
+    'Hiragino Sans', 'Yu Gothic UI', sans-serif;
 
   /* 角丸・余白・影 */
   --radius-sm: 10px;
