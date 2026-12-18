@@ -1,4 +1,4 @@
-import { CATEGORIES, CATEGORY_MAP } from '../constants/choices';
+import { CATEGORIES, getCategoryInfo } from '../constants/choices.js';
 
 const CATEGORY_GENTLE_NOTES = {
   learn: '新しいことや知識に目を向ける時間があったようです。',
@@ -55,7 +55,7 @@ export function generateDailyReview(todayEntries) {
   // 1件のとき（少ない記録から勝手に傾向を推測しない）
   if (totalCount === 1) {
     const onlyEntry = todayEntries[0];
-    const cat = CATEGORY_MAP[onlyEntry.category] || CATEGORY_MAP.learn;
+    const cat = getCategoryInfo(onlyEntry.category);
     return {
       totalCount: 1,
       categorySummary,

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATEGORY_MAP, SATISFACTION_LEVELS } from '../../constants/choices';
+import { getCategoryInfo, SATISFACTION_LEVELS } from '../../constants/choices';
 import './TodayChoices.css';
 
 function formatTime(isoString) {
@@ -61,7 +61,7 @@ export default function TodayChoices({
       ) : (
         <ul className="today-choices__list" id="today-choices-list">
           {todayEntries.map((entry) => {
-            const category = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+            const category = getCategoryInfo(entry.category);
             const timeLabel = formatTime(entry.createdAt);
             const hasReason = Boolean(entry.reasonPreset || entry.reasonText);
             const isConfirming = confirmDeleteId === entry.id;

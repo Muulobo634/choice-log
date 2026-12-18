@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATEGORY_MAP, REASON_PRESETS } from '../../constants/choices';
+import { getCategoryInfo, REASON_PRESETS } from '../../constants/choices';
 import { generateDailyReview } from '../../utils/reviewGenerator';
 import WeeklyReview from '../WeeklyReview/WeeklyReview';
 import './DailyReview.css';
@@ -233,7 +233,7 @@ export default function DailyReview({
                 aria-label="今日最も印象に残った選択"
               >
                 {todayEntries.map((entry) => {
-                  const cat = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+                  const cat = getCategoryInfo(entry.category);
                   const isPicked = memorableEntryId === entry.id;
                   return (
                     <button
@@ -289,7 +289,7 @@ export default function DailyReview({
 
               <ul className="reflection-list">
                 {todayEntries.map((entry) => {
-                  const cat = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+                  const cat = getCategoryInfo(entry.category);
                   const originalReason = [entry.reasonPreset, entry.reasonText]
                     .filter(Boolean)
                     .join(' / ');

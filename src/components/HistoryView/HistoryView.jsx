@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import {
   CATEGORIES,
   CATEGORY_MAP,
+  getCategoryInfo,
   SATISFACTION_LEVELS,
 } from '../../constants/choices';
 import './HistoryView.css';
@@ -213,8 +214,7 @@ export default function HistoryView({
 
                 <ul className="history-day-group__list">
                   {dayEntries.map((entry) => {
-                    const cat =
-                      CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+                    const cat = getCategoryInfo(entry.category);
                     const reasonCombined = [entry.reasonPreset, entry.reasonText]
                       .filter(Boolean)
                       .join(' / ');

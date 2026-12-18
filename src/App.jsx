@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { CATEGORY_MAP, FEEDBACK_MESSAGES } from './constants/choices';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FEEDBACK_MESSAGES, getCategoryInfo } from './constants/choices';
 import {
   createBackupPayload,
   createChoiceEntry,
@@ -23,10 +23,32 @@ import RecordSheet from './components/RecordSheet/RecordSheet';
 import FeedbackToast from './components/FeedbackToast/FeedbackToast';
 import './App.css';
 
+/**
+ * 指定された entryId を参照しているレビュー項目をすべて null にクリアする
+ */
+function clearEntryFromReviews(reviewsMap, entryId, updatedAt) {
+  let changed = false;
+  const nextMap = { ...reviewsMap };
+
+  for (const key of Object.keys(nextMap)) {
+    if (nextMap[key]?.memorableEntryId === entryId) {
+      nextMap[key] = {
+        ...nextMap[key],
+        memorableEntryId: null,
+        updatedAt,
+      };
+      changed = true;
+    }
+  }
+
+  return { changed, nextMap };
+}
+
 export default function App() {
   const [entries, setEntries] = useState(() => loadChoices());
   const [dailyReviews, setDailyReviews] = useState(() => loadDailyReviews());
   const [weeklyReviews, setWeeklyReviews] = useState(() => loadWeeklyReviews());
+  const [todayDate, setTodayDate] = useState(() => getLocalDateString());
   const [activeTab, setActiveTab] = useState('home');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [newlyAddedId, setNewlyAddedId] = useState(null);
@@ -36,10 +58,43 @@ export default function App() {
   const feedbackTimerRef = useRef(null);
   const starAnimTimerRef = useRef(null);
 
-  const todayDate = getLocalDateString();
-  const todayEntries = entries.filter((entry) => entry.date === todayDate);
-  const pastCount = entries.length - todayEntries.length;
+  const todayEntries = useMemo(
+    () => entries.filter((entry) => entry.date === todayDate),
+    [entries, todayDate]
+  );
+  const pastCount = useMemo(
+    () => entries.length - todayEntries.length,
+    [entries.length, todayEntries.length]
+  );
   const todayMemorableId = dailyReviews[todayDate]?.memorableEntryId || null;
+
+  // PWA復帰時や別タブから戻った際に日付跨ぎを検知して自動更新する
+  useEffect(() => {
+    const syncTodayDate = () => {
+      if (document.visibilityState === 'hidden') return;
+      const latestDate = getLocalDateString();
+      setTodayDate((prev) => (prev === latestDate ? prev : latestDate));
+    };
+
+    document.addEventListener('visibilitychange', syncTodayDate);
+    window.addEventListener('focus', syncTodayDate);
+
+    return () => {
+      document.removeEventListener('visibilitychange', syncTodayDate);
+      window.removeEventListener('focus', syncTodayDate);
+    };
+  }, []);
+
+  // ブラウザーによる自動データ整理を防ぐためストレージ永続化を安全にリクエストする
+  useEffect(() => {
+    try {
+      if (navigator.storage && typeof navigator.storage.persist === 'function') {
+        navigator.storage.persist().catch(() => {});
+      }
+    } catch {
+      // 未対応ブラウザーや制限環境では何もしない
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -61,6 +116,9 @@ export default function App() {
   }, []);
 
   const handleSaveChoice = (formValues) => {
+    const latestDate = getLocalDateString();
+    setTodayDate((prev) => (prev === latestDate ? prev : latestDate));
+
     const newEntry = createChoiceEntry(formValues);
     const updatedEntries = [newEntry, ...entries];
 
@@ -78,7 +136,7 @@ export default function App() {
       setNewlyAddedId(null);
     }, 2400);
 
-    const categoryInfo = CATEGORY_MAP[newEntry.category] || CATEGORY_MAP.learn;
+    const categoryInfo = getCategoryInfo(newEntry.category);
     const messageIndex = updatedEntries.length % FEEDBACK_MESSAGES.length;
     showGentleFeedback(FEEDBACK_MESSAGES[messageIndex], categoryInfo.color);
   };
@@ -86,21 +144,26 @@ export default function App() {
   const handleDeleteEntry = (entryId) => {
     const updatedEntries = entries.filter((entry) => entry.id !== entryId);
     setEntries(updatedEntries);
-    const result = saveChoices(updatedEntries);
-    setStorageWarning(!result.ok);
+    const entriesResult = saveChoices(updatedEntries);
 
-    // 削除された記録が「印象に残った選択」だった場合は整合性を保つ
-    if (todayMemorableId === entryId) {
-      const updatedReviews = {
-        ...dailyReviews,
-        [todayDate]: {
-          memorableEntryId: null,
-          updatedAt: new Date().toISOString(),
-        },
-      };
-      setDailyReviews(updatedReviews);
-      saveDailyReviews(updatedReviews);
+    const nowIso = new Date().toISOString();
+    const dailyCleared = clearEntryFromReviews(dailyReviews, entryId, nowIso);
+    const weeklyCleared = clearEntryFromReviews(weeklyReviews, entryId, nowIso);
+
+    let dailyOk = true;
+    let weeklyOk = true;
+
+    if (dailyCleared.changed) {
+      setDailyReviews(dailyCleared.nextMap);
+      dailyOk = saveDailyReviews(dailyCleared.nextMap).ok;
     }
+
+    if (weeklyCleared.changed) {
+      setWeeklyReviews(weeklyCleared.nextMap);
+      weeklyOk = saveWeeklyReviews(weeklyCleared.nextMap).ok;
+    }
+
+    setStorageWarning(!(entriesResult.ok && dailyOk && weeklyOk));
   };
 
   const handleSelectMemorable = (entryId) => {
@@ -167,7 +230,10 @@ export default function App() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      // iOS Safari でのダウンロード開始前に Blob URL が解放されるのを防ぐため遅延解放する
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
 
       showGentleFeedback('バックアップファイルを保存しました。', '#98D2B8');
       return {
@@ -226,6 +292,7 @@ export default function App() {
       {activeTab === 'home' && (
         <>
           <HomeHeader
+            todayDate={todayDate}
             totalStars={entries.length}
             todayCount={todayEntries.length}
           />

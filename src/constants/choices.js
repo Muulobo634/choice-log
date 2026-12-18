@@ -50,6 +50,32 @@ export const CATEGORY_MAP = Object.fromEntries(
   CATEGORIES.map((category) => [category.id, category])
 );
 
+const UNKNOWN_CATEGORY_FALLBACK = {
+  id: 'other',
+  label: 'その他',
+  subtitle: 'その他の選択',
+  color: '#B8C4D4',
+  softBg: 'rgba(184, 196, 212, 0.15)',
+  placeholder: '例：今日選んだ小さな行動を残す',
+};
+
+/**
+ * カテゴリーIDから表示用の定義を取得する
+ * 未知のIDが渡された場合でも元のデータを書き換えず、表示上のみ「その他」へフォールバックします。
+ */
+export function getCategoryInfo(categoryId) {
+  if (
+    typeof categoryId === 'string' &&
+    Object.prototype.hasOwnProperty.call(CATEGORY_MAP, categoryId)
+  ) {
+    return CATEGORY_MAP[categoryId];
+  }
+  return {
+    ...UNKNOWN_CATEGORY_FALLBACK,
+    id: typeof categoryId === 'string' && categoryId ? categoryId : 'other',
+  };
+}
+
 export const REASON_PRESETS = [
   '興味があった',
   '楽しみたかった',

@@ -1,6 +1,12 @@
 import { CATEGORY_MAP } from '../constants/choices.js';
 
 const STORAGE_KEY = 'choice_log_v1_entries';
+const DAILY_REVIEWS_KEY = 'choice_log_v1_daily_reviews';
+const WEEKLY_REVIEWS_KEY = 'choice_log_v1_weekly_reviews';
+
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const SAFE_CATEGORY_ID_PATTERN = /^[a-z0-9_-]{1,32}$/i;
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * 利用者の端末のローカル時刻で YYYY-MM-DD を返す関数
@@ -14,21 +20,36 @@ export function getLocalDateString(date = new Date()) {
 }
 
 /**
+ * カテゴリーIDが安全な文字列形式か確認する
+ * 将来追加されたカテゴリーや旧バージョンでの復元時に、元のカテゴリーIDを無言で書き換えないための処理です。
+ */
+function sanitizeCategoryId(rawCategory) {
+  if (typeof rawCategory !== 'string') return 'learn';
+  const trimmed = rawCategory.trim();
+  if (!trimmed || DANGEROUS_KEYS.has(trimmed)) return 'learn';
+  if (Object.prototype.hasOwnProperty.call(CATEGORY_MAP, trimmed)) {
+    return trimmed;
+  }
+  return SAFE_CATEGORY_ID_PATTERN.test(trimmed) ? trimmed : 'learn';
+}
+
+/**
  * 1件の記録が正しい形かを検証・整形する安全チェック関数
  */
 function sanitizeEntry(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  if (typeof raw.id !== 'string' || !raw.id) return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (typeof raw.id !== 'string' || !raw.id.trim()) return null;
   if (typeof raw.content !== 'string' || !raw.content.trim()) return null;
 
-  const category = CATEGORY_MAP[raw.category] ? raw.category : 'learn';
+  const category = sanitizeCategoryId(raw.category);
   const date =
-    typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)
+    typeof raw.date === 'string' && DATE_KEY_PATTERN.test(raw.date)
       ? raw.date
       : getLocalDateString();
 
   const satisfaction =
     typeof raw.satisfaction === 'number' &&
+    Number.isFinite(raw.satisfaction) &&
     raw.satisfaction >= 1 &&
     raw.satisfaction <= 5
       ? raw.satisfaction
@@ -38,7 +59,7 @@ function sanitizeEntry(raw) {
     id: raw.id,
     date,
     createdAt:
-      typeof raw.createdAt === 'string'
+      typeof raw.createdAt === 'string' && raw.createdAt
         ? raw.createdAt
         : new Date().toISOString(),
     category,
@@ -52,8 +73,77 @@ function sanitizeEntry(raw) {
     satisfaction,
     memo: typeof raw.memo === 'string' ? raw.memo.trim() : '',
     reflectedReason:
-      typeof raw.reflectedReason === 'string' ? raw.reflectedReason : null,
+      typeof raw.reflectedReason === 'string' && raw.reflectedReason.trim()
+        ? raw.reflectedReason.trim()
+        : null,
   };
+}
+
+/**
+ * デイリー・ウィークリーのレビューマップを安全に検証・整形する
+ * __proto__ 等の危険なキーを除外し、memorableEntryId と updatedAt の型を確認します。
+ */
+function sanitizeReviewsMap(rawMap) {
+  const clean = {};
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
+    return clean;
+  }
+
+  for (const key of Object.keys(rawMap)) {
+    if (DANGEROUS_KEYS.has(key) || !DATE_KEY_PATTERN.test(key)) continue;
+
+    const item = rawMap[key];
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+
+    const memorableEntryId =
+      item.memorableEntryId === null || typeof item.memorableEntryId === 'string'
+        ? item.memorableEntryId
+        : null;
+
+    const entry = { memorableEntryId };
+    if (typeof item.updatedAt === 'string' && item.updatedAt.trim()) {
+      entry.updatedAt = item.updatedAt.trim();
+    }
+
+    clean[key] = entry;
+  }
+
+  return clean;
+}
+
+/**
+ * updatedAt（ISO文字列）を比較して新しい方を採用するレビューマップマージ関数
+ * updatedAt が欠損している場合は安全側として既存（current）データを優先します。
+ */
+function mergeReviewsMap(currentMap, incomingMap) {
+  const safeCurrent = sanitizeReviewsMap(currentMap);
+  const safeIncoming = sanitizeReviewsMap(incomingMap);
+  const merged = { ...safeCurrent };
+
+  for (const key of Object.keys(safeIncoming)) {
+    const incomingItem = safeIncoming[key];
+    const currentItem = merged[key];
+
+    if (!currentItem) {
+      merged[key] = incomingItem;
+      continue;
+    }
+
+    const curTime = currentItem.updatedAt
+      ? Date.parse(currentItem.updatedAt)
+      : Number.NaN;
+    const incTime = incomingItem.updatedAt
+      ? Date.parse(incomingItem.updatedAt)
+      : Number.NaN;
+
+    // 両方とも有効な日時を持ち、バックアップ側の方が新しい場合のみ更新
+    // （片方または両方に updatedAt が欠損している場合は既存データを優先）
+    if (Number.isFinite(curTime) && Number.isFinite(incTime) && incTime > curTime) {
+      merged[key] = incomingItem;
+    }
+  }
+
+  return merged;
 }
 
 /**
@@ -103,7 +193,7 @@ export function createChoiceEntry({
     id: `cl_${now.getTime()}_${randomSuffix}`,
     date: getLocalDateString(now),
     createdAt: now.toISOString(),
-    category: CATEGORY_MAP[category] ? category : 'learn',
+    category: sanitizeCategoryId(category),
     content: content.trim(),
     reasonPreset: reasonPreset || null,
     reasonText: reasonText ? reasonText.trim() : '',
@@ -113,8 +203,6 @@ export function createChoiceEntry({
   };
 }
 
-const DAILY_REVIEWS_KEY = 'choice_log_v1_daily_reviews';
-
 /**
  * 日付ごとのデイリーレビュー回答（印象に残った選択など）を安全に読み込む
  */
@@ -123,11 +211,7 @@ export function loadDailyReviews() {
     const rawJson = window.localStorage.getItem(DAILY_REVIEWS_KEY);
     if (!rawJson) return {};
 
-    const parsed = JSON.parse(rawJson);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed;
+    return sanitizeReviewsMap(JSON.parse(rawJson));
   } catch {
     return {};
   }
@@ -145,8 +229,6 @@ export function saveDailyReviews(reviewsMap) {
   }
 }
 
-const WEEKLY_REVIEWS_KEY = 'choice_log_v1_weekly_reviews';
-
 /**
  * 週ごと（月曜日の日付キー）のウィークリーレビュー回答を安全に読み込む
  */
@@ -155,11 +237,7 @@ export function loadWeeklyReviews() {
     const rawJson = window.localStorage.getItem(WEEKLY_REVIEWS_KEY);
     if (!rawJson) return {};
 
-    const parsed = JSON.parse(rawJson);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      return {};
-    }
-    return parsed;
+    return sanitizeReviewsMap(JSON.parse(rawJson));
   } catch {
     return {};
   }
@@ -212,18 +290,8 @@ export function parseBackupJson(jsonText) {
     }
 
     const sanitizedEntries = parsed.entries.map(sanitizeEntry).filter(Boolean);
-    const sanitizedDaily =
-      parsed.dailyReviews &&
-      typeof parsed.dailyReviews === 'object' &&
-      !Array.isArray(parsed.dailyReviews)
-        ? parsed.dailyReviews
-        : {};
-    const sanitizedWeekly =
-      parsed.weeklyReviews &&
-      typeof parsed.weeklyReviews === 'object' &&
-      !Array.isArray(parsed.weeklyReviews)
-        ? parsed.weeklyReviews
-        : {};
+    const sanitizedDaily = sanitizeReviewsMap(parsed.dailyReviews);
+    const sanitizedWeekly = sanitizeReviewsMap(parsed.weeklyReviews);
 
     return {
       ok: true,
@@ -236,7 +304,8 @@ export function parseBackupJson(jsonText) {
   } catch {
     return {
       ok: false,
-      message: 'ファイルを読み込めませんでした。JSON形式のバックアップファイルをお選びください。',
+      message:
+        'ファイルを読み込めませんでした。JSON形式のバックアップファイルをお選びください。',
     };
   }
 }
@@ -268,19 +337,20 @@ export function mergeBackupData(current, incoming) {
     }
   }
 
-  const mergedEntries = Array.from(byId.values()).sort((a, b) =>
-    a.createdAt < b.createdAt ? 1 : -1
+  const mergedEntries = Array.from(byId.values()).sort((a, b) => {
+    if (a.createdAt === b.createdAt) return 0;
+    return a.createdAt < b.createdAt ? 1 : -1;
+  });
+
+  const mergedDailyReviews = mergeReviewsMap(
+    current.dailyReviews,
+    incoming.dailyReviews
   );
 
-  const mergedDailyReviews = {
-    ...incoming.dailyReviews,
-    ...current.dailyReviews,
-  };
-
-  const mergedWeeklyReviews = {
-    ...incoming.weeklyReviews,
-    ...current.weeklyReviews,
-  };
+  const mergedWeeklyReviews = mergeReviewsMap(
+    current.weeklyReviews,
+    incoming.weeklyReviews
+  );
 
   return {
     entries: mergedEntries,
@@ -289,6 +359,3 @@ export function mergeBackupData(current, incoming) {
     addedCount,
   };
 }
-
-
-

@@ -2,15 +2,19 @@ import './HomeHeader.css';
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
-function formatJapaneseDate(date = new Date()) {
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  const weekday = WEEKDAYS[date.getDay()];
-  return `${month}月${day}日（${weekday}）`;
+function formatJapaneseDate(todayDateStr) {
+  if (typeof todayDateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(todayDateStr)) {
+    const [year, month, day] = todayDateStr.split('-').map(Number);
+    const dateObj = new Date(year, month - 1, day);
+    const weekday = WEEKDAYS[dateObj.getDay()] || '';
+    return `${month}月${day}日（${weekday}）`;
+  }
+  const now = new Date();
+  return `${now.getMonth() + 1}月${now.getDate()}日（${WEEKDAYS[now.getDay()]}）`;
 }
 
-export default function HomeHeader({ totalStars, todayCount }) {
-  const formattedDate = formatJapaneseDate();
+export default function HomeHeader({ todayDate, totalStars, todayCount }) {
+  const formattedDate = formatJapaneseDate(todayDate);
 
   return (
     <header className="home-header" id="home-header">

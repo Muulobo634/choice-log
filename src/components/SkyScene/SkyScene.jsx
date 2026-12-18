@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CATEGORY_MAP } from '../../constants/choices';
+import { getCategoryInfo } from '../../constants/choices';
 import { getCurrentConstellationPeriod } from '../../constants/constellations';
 import './SkyScene.css';
 
@@ -73,7 +73,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
       ? selectedStar
       : null;
   const activeCategory = activeMemory
-    ? CATEGORY_MAP[activeMemory.entry.category] || CATEGORY_MAP.learn
+    ? getCategoryInfo(activeMemory.entry.category)
     : null;
 
   const handleBackgroundClick = (event) => {
@@ -155,7 +155,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
           }
 
           const entry = node.entry;
-          const category = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+          const category = getCategoryInfo(entry.category);
           const isToday = entry.date === todayDate;
           const isNew = entry.id === newlyAddedId;
           const isSelected = activeMemory?.entry.id === entry.id;
@@ -209,7 +209,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
 
         {/* 星座完成後に追加された選択の星（周囲に静かに輝くおとも星） */}
         {companionEntries.map((entry) => {
-          const category = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+          const category = getCategoryInfo(entry.category);
           const coords = computeCompanionStarCoords(entry.id);
           const isNew = entry.id === newlyAddedId;
           const isSelected = activeMemory?.entry.id === entry.id;

@@ -1,4 +1,4 @@
-import { CATEGORY_MAP } from '../../constants/choices';
+import { getCategoryInfo } from '../../constants/choices';
 import { generateWeeklyReview } from '../../utils/reviewGenerator';
 import './WeeklyReview.css';
 
@@ -41,7 +41,7 @@ export default function WeeklyReview({
   const chronologicalStars = [...report.weekEntries]
     .reverse()
     .map((entry) => {
-      const cat = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+      const cat = getCategoryInfo(entry.category);
       const coords = computeMiniStarCoords(entry.id);
       return {
         id: entry.id,
@@ -243,7 +243,7 @@ export default function WeeklyReview({
               </p>
               <ul className="weekly-daily-picks__list">
                 {report.dailyMemorableEntries.map((entry) => {
-                  const cat = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+                  const cat = getCategoryInfo(entry.category);
                   return (
                     <li key={entry.id} className="weekly-daily-picks__item">
                       <span
@@ -277,7 +277,7 @@ export default function WeeklyReview({
             aria-label="今週いちばん心に残っている選択"
           >
             {report.weekEntries.map((entry) => {
-              const cat = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+              const cat = getCategoryInfo(entry.category);
               const isPicked = weeklyMemorableId === entry.id;
               return (
                 <button
@@ -338,7 +338,7 @@ export default function WeeklyReview({
 
           <ul className="weekly-entry-list">
             {report.weekEntries.map((entry) => {
-              const cat = CATEGORY_MAP[entry.category] || CATEGORY_MAP.learn;
+              const cat = getCategoryInfo(entry.category);
               const isWeeklyStar = weeklyMemorableId === entry.id;
               return (
                 <li key={entry.id} className="weekly-entry-item">
