@@ -270,6 +270,25 @@ export function createBackupPayload({ entries, dailyReviews, weeklyReviews }) {
 }
 
 /**
+ * ISO日時文字列を数値タイムスタンプとして安全に比較する（タイムゾーン表記差にも対応）
+ */
+export function compareIsoTimestamps(isoA, isoB) {
+  if (isoA === isoB) return 0;
+  const timeA = typeof isoA === 'string' ? Date.parse(isoA) : Number.NaN;
+  const timeB = typeof isoB === 'string' ? Date.parse(isoB) : Number.NaN;
+
+  if (Number.isFinite(timeA) && Number.isFinite(timeB)) {
+    if (timeA === timeB) return 0;
+    return timeA < timeB ? -1 : 1;
+  }
+
+  const strA = typeof isoA === 'string' ? isoA : '';
+  const strB = typeof isoB === 'string' ? isoB : '';
+  if (strA === strB) return 0;
+  return strA < strB ? -1 : 1;
+}
+
+/**
  * 読み込んだバックアップJSONテキストを検証・整形する
  */
 export function parseBackupJson(jsonText) {
@@ -282,6 +301,17 @@ export function parseBackupJson(jsonText) {
       };
     }
 
+    if (
+      parsed.app !== undefined &&
+      parsed.app !== 'Choice Log'
+    ) {
+      return {
+        ok: false,
+        message:
+          '別アプリのバックアップファイルが選択されました。Choice Log のバックアップファイルをお選びください。',
+      };
+    }
+
     if (!Array.isArray(parsed.entries)) {
       return {
         ok: false,
@@ -290,6 +320,16 @@ export function parseBackupJson(jsonText) {
     }
 
     const sanitizedEntries = parsed.entries.map(sanitizeEntry).filter(Boolean);
+    const skippedCount = parsed.entries.length - sanitizedEntries.length;
+
+    if (parsed.entries.length > 0 && sanitizedEntries.length === 0) {
+      return {
+        ok: false,
+        message:
+          '有効な記録データを読み込めませんでした。ファイルが破損していないかご確認ください。',
+      };
+    }
+
     const sanitizedDaily = sanitizeReviewsMap(parsed.dailyReviews);
     const sanitizedWeekly = sanitizeReviewsMap(parsed.weeklyReviews);
 
@@ -299,6 +339,7 @@ export function parseBackupJson(jsonText) {
         entries: sanitizedEntries,
         dailyReviews: sanitizedDaily,
         weeklyReviews: sanitizedWeekly,
+        skippedCount,
       },
     };
   } catch {
@@ -338,8 +379,10 @@ export function mergeBackupData(current, incoming) {
   }
 
   const mergedEntries = Array.from(byId.values()).sort((a, b) => {
-    if (a.createdAt === b.createdAt) return 0;
-    return a.createdAt < b.createdAt ? 1 : -1;
+    const cmp = compareIsoTimestamps(b.createdAt, a.createdAt);
+    if (cmp !== 0) return cmp;
+    if (a.id === b.id) return 0;
+    return a.id < b.id ? 1 : -1;
   });
 
   const mergedDailyReviews = mergeReviewsMap(

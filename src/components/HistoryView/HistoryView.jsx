@@ -1,41 +1,25 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   CATEGORIES,
   CATEGORY_MAP,
   getCategoryInfo,
-  SATISFACTION_LEVELS,
 } from '../../constants/choices';
+import {
+  formatDateHeading,
+  formatTime,
+  getSatisfactionLabel,
+} from '../../utils/dateFormat';
+import BackupCard from './BackupCard';
 import './HistoryView.css';
 
-const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
-function formatDateHeading(dateStr) {
-  if (!dateStr) return '';
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dateObj = new Date(y, m - 1, d);
-  const weekday = WEEKDAYS[dateObj.getDay()] || '';
-  return `${y}年${m}月${d}日（${weekday}）`;
-}
-
-function formatTime(isoString) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${String(date.getHours()).padStart(2, '0')}:${String(
-    date.getMinutes()
-  ).padStart(2, '0')}`;
-}
-
-function getSatisfactionLabel(value) {
-  const found = SATISFACTION_LEVELS.find((item) => item.value === value);
-  return found ? found.label : '';
-}
+const UNKNOWN_FILTER_ID = '__other__';
 
 export default function HistoryView({
   todayDate,
   entries,
   dailyReviews,
   weeklyReviews,
+  onEditEntry,
   onDeleteEntry,
   onOpenRecordSheet,
   onExportBackup,
@@ -43,28 +27,6 @@ export default function HistoryView({
 }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-  const [backupNotice, setBackupNotice] = useState(null);
-  const fileInputRef = useRef(null);
-
-  const handleFileChange = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const result = onImportBackup(text);
-      setBackupNotice({
-        type: result.ok ? 'success' : 'error',
-        text: result.message,
-      });
-    } catch {
-      setBackupNotice({
-        type: 'error',
-        text: 'ファイルの読み込みに失敗しました。もう一度お試しください。',
-      });
-    }
-  };
 
   const weeklyStarIds = useMemo(() => {
     const ids = new Set();
@@ -78,8 +40,21 @@ export default function HistoryView({
     return new Set(entries.map((entry) => entry.date)).size;
   }, [entries]);
 
+  const hasUnknownCategory = useMemo(() => {
+    return entries.some(
+      (entry) =>
+        !Object.prototype.hasOwnProperty.call(CATEGORY_MAP, entry.category)
+    );
+  }, [entries]);
+
   const filteredEntries = useMemo(() => {
     if (selectedCategory === 'all') return entries;
+    if (selectedCategory === UNKNOWN_FILTER_ID) {
+      return entries.filter(
+        (entry) =>
+          !Object.prototype.hasOwnProperty.call(CATEGORY_MAP, entry.category)
+      );
+    }
     return entries.filter((entry) => entry.category === selectedCategory);
   }, [entries, selectedCategory]);
 
@@ -92,8 +67,13 @@ export default function HistoryView({
       }
       map.get(entry.date).push(entry);
     }
-    return Array.from(map.entries()).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+    return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredEntries]);
+
+  const selectedCategoryLabel =
+    selectedCategory === UNKNOWN_FILTER_ID
+      ? 'その他'
+      : getCategoryInfo(selectedCategory).label;
 
   return (
     <section
@@ -160,6 +140,26 @@ export default function HistoryView({
               </button>
             );
           })}
+          {hasUnknownCategory && (
+            <button
+              type="button"
+              id="history-filter-other"
+              className={
+                selectedCategory === UNKNOWN_FILTER_ID
+                  ? 'history-filter-chip history-filter-chip--active'
+                  : 'history-filter-chip'
+              }
+              onClick={() => setSelectedCategory(UNKNOWN_FILTER_ID)}
+              aria-pressed={selectedCategory === UNKNOWN_FILTER_ID}
+            >
+              <span
+                className="history-filter-chip__dot"
+                style={{ backgroundColor: '#B8C4D4' }}
+                aria-hidden="true"
+              />
+              <span>その他</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -181,7 +181,7 @@ export default function HistoryView({
       ) : groupedByDate.length === 0 ? (
         <div className="history-empty-card" id="history-filter-empty">
           <p className="history-empty-card__title">
-            「{CATEGORY_MAP[selectedCategory]?.label}」の記録はまだありません
+            「{selectedCategoryLabel}」の記録はまだありません
           </p>
           <p className="history-empty-card__body">
             他のカテゴリーを選ぶか、「すべて」に戻してこれまでの記録を眺めてみてください。
@@ -248,15 +248,26 @@ export default function HistoryView({
                           </span>
 
                           {!isConfirming ? (
-                            <button
-                              type="button"
-                              id={`history-delete-ask-${entry.id}`}
-                              className="choice-card__delete-btn"
-                              onClick={() => setConfirmDeleteId(entry.id)}
-                              aria-label={`「${entry.content}」の記録を取り消す`}
-                            >
-                              取り消す
-                            </button>
+                            <div className="choice-card__actions">
+                              <button
+                                type="button"
+                                id={`history-edit-trigger-${entry.id}`}
+                                className="choice-card__edit-btn"
+                                onClick={() => onEditEntry(entry)}
+                                aria-label={`「${entry.content}」の記録を編集する`}
+                              >
+                                編集
+                              </button>
+                              <button
+                                type="button"
+                                id={`history-delete-ask-${entry.id}`}
+                                className="choice-card__delete-btn"
+                                onClick={() => setConfirmDeleteId(entry.id)}
+                                aria-label={`「${entry.content}」の記録を取り消す`}
+                              >
+                                取り消す
+                              </button>
+                            </div>
                           ) : (
                             <div className="choice-card__confirm-group">
                               <button
@@ -358,76 +369,10 @@ export default function HistoryView({
         </div>
       )}
 
-      {/* データ消失リスクに備えるバックアップ・復元カード */}
-      <article
-        className="backup-card"
-        id="backup-section-card"
-        aria-labelledby="backup-card-heading"
-      >
-        <div className="backup-card__head">
-          <h2 className="backup-card__title" id="backup-card-heading">
-            データのバックアップと復元
-          </h2>
-          <span className="backup-card__tag">端末内処理</span>
-        </div>
-
-        <p className="backup-card__desc">
-          ブラウザーの履歴削除や機種変更に備えて、すべての星と振り返りをファイルとして手元に保存・復元できます（復元時は今の記録を消さずに統合されます）。
-        </p>
-
-        <div className="backup-card__actions">
-          <button
-            type="button"
-            id="backup-export-btn"
-            className="backup-btn backup-btn--primary"
-            onClick={() => {
-              const result = onExportBackup();
-              setBackupNotice({
-                type: result.ok ? 'success' : 'error',
-                text: result.message,
-              });
-            }}
-          >
-            ↓ バックアップ保存
-          </button>
-
-          <button
-            type="button"
-            id="backup-import-btn"
-            className="backup-btn backup-btn--secondary"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            ↑ ファイルから復元
-          </button>
-
-          <input
-            ref={fileInputRef}
-            id="backup-file-input"
-            type="file"
-            accept=".json,application/json"
-            className="sr-only"
-            onChange={handleFileChange}
-          />
-        </div>
-
-        {backupNotice && (
-          <p
-            id="backup-status-notice"
-            role="status"
-            className={
-              backupNotice.type === 'error'
-                ? 'backup-card__notice backup-card__notice--error'
-                : 'backup-card__notice backup-card__notice--success'
-            }
-          >
-            {backupNotice.text}
-          </p>
-        )}
-
-        <p className="backup-card__privacy">
-          ※ 記録データは外部サーバーへ送信されず、お使いの端末内のみで安全に扱われます。
-        </p>
-      </article>
+      <BackupCard
+        onExportBackup={onExportBackup}
+        onImportBackup={onImportBackup}
+      />
     </section>
   );
 }

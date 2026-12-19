@@ -1,4 +1,5 @@
 import { CATEGORIES, getCategoryInfo } from '../constants/choices.js';
+import { getLocalDateString } from './storage.js';
 
 const CATEGORY_GENTLE_NOTES = {
   learn: '新しいことや知識に目を向ける時間があったようです。',
@@ -6,7 +7,47 @@ const CATEGORY_GENTLE_NOTES = {
   connect: '誰かとのつながりややり取りを大切にした一日のようです。',
   play: '心をほぐしたり、好きなことを楽しむ時間を持てたようです。',
   work: '目の前の仕事や役割にコツコツ向き合う時間があったようです。',
+  other: 'さまざまな角度から自分の選択を残せています。',
 };
+
+const OTHER_CATEGORY_SUMMARY_META = {
+  id: 'other',
+  label: 'その他',
+  subtitle: 'その他の選択',
+  color: '#B8C4D4',
+  softBg: 'rgba(184, 196, 212, 0.15)',
+};
+
+/**
+ * 記録配列からカテゴリー別集計リストを作成する
+ * 未知カテゴリーが含まれる場合のみ「その他」行を動的に追加し、合計件数との整合性を保ちます。
+ */
+function buildCategorySummary(entries) {
+  const countsById = Object.fromEntries(CATEGORIES.map((cat) => [cat.id, 0]));
+  let otherCount = 0;
+
+  for (const entry of entries) {
+    if (Object.prototype.hasOwnProperty.call(countsById, entry.category)) {
+      countsById[entry.category] += 1;
+    } else {
+      otherCount += 1;
+    }
+  }
+
+  const summary = CATEGORIES.map((cat) => ({
+    ...cat,
+    count: countsById[cat.id] || 0,
+  }));
+
+  if (otherCount > 0) {
+    summary.push({
+      ...OTHER_CATEGORY_SUMMARY_META,
+      count: otherCount,
+    });
+  }
+
+  return summary;
+}
 
 /**
  * 外部AIを使わないルールベース方式で「今日の小さな発見」を生成する
@@ -14,25 +55,15 @@ const CATEGORY_GENTLE_NOTES = {
  */
 export function generateDailyReview(todayEntries) {
   const totalCount = todayEntries.length;
-
-  const countsById = Object.fromEntries(CATEGORIES.map((cat) => [cat.id, 0]));
+  const categorySummary = buildCategorySummary(todayEntries);
 
   const reasonCounts = {};
-
   for (const entry of todayEntries) {
-    if (countsById[entry.category] !== undefined) {
-      countsById[entry.category] += 1;
-    }
     if (entry.reasonPreset) {
       reasonCounts[entry.reasonPreset] =
         (reasonCounts[entry.reasonPreset] || 0) + 1;
     }
   }
-
-  const categorySummary = CATEGORIES.map((cat) => ({
-    ...cat,
-    count: countsById[cat.id] || 0,
-  }));
 
   const activeCategories = categorySummary.filter((c) => c.count > 0);
   const maxCount = Math.max(0, ...categorySummary.map((c) => c.count));
@@ -107,13 +138,6 @@ export function generateDailyReview(todayEntries) {
 
 const WEEKDAY_LABELS = ['月', '火', '水', '木', '金', '土', '日'];
 
-function toLocalDateStr(dateObj) {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const d = String(dateObj.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function parseLocalDate(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number);
   return new Date(y, m - 1, d);
@@ -139,22 +163,23 @@ export function getWeekInfo(todayDateStr) {
 
   const days = WEEKDAY_LABELS.map((label, idx) => {
     const d = addDays(weekStartDate, idx);
+    const localStr = getLocalDateString(d);
     return {
       label,
-      date: toLocalDateStr(d),
+      date: localStr,
       dayNum: d.getDate(),
-      isToday: toLocalDateStr(d) === todayDateStr,
+      isToday: localStr === todayDateStr,
     };
   });
 
   const formatMD = (d) => `${d.getMonth() + 1}月${d.getDate()}日`;
 
   return {
-    weekKey: toLocalDateStr(weekStartDate),
-    startDate: toLocalDateStr(weekStartDate),
-    endDate: toLocalDateStr(weekEndDate),
-    prevStartDate: toLocalDateStr(prevStartDate),
-    prevEndDate: toLocalDateStr(prevEndDate),
+    weekKey: getLocalDateString(weekStartDate),
+    startDate: getLocalDateString(weekStartDate),
+    endDate: getLocalDateString(weekEndDate),
+    prevStartDate: getLocalDateString(prevStartDate),
+    prevEndDate: getLocalDateString(prevEndDate),
     rangeLabel: `${formatMD(weekStartDate)} 〜 ${formatMD(weekEndDate)}`,
     days,
   };
@@ -174,20 +199,12 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
     (e) => e.date >= week.prevStartDate && e.date <= week.prevEndDate
   );
 
-  const countsById = Object.fromEntries(CATEGORIES.map((cat) => [cat.id, 0]));
+  const categorySummary = buildCategorySummary(weekEntries);
   const countsByDate = {};
 
   for (const entry of weekEntries) {
-    if (countsById[entry.category] !== undefined) {
-      countsById[entry.category] += 1;
-    }
     countsByDate[entry.date] = (countsByDate[entry.date] || 0) + 1;
   }
-
-  const categorySummary = CATEGORIES.map((cat) => ({
-    ...cat,
-    count: countsById[cat.id] || 0,
-  }));
 
   const daysSummary = week.days.map((day) => ({
     ...day,
@@ -243,10 +260,13 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
   } else if (topCats.length === 1) {
     headline = `今週は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
     detail = `とくに「${topCats[0].label}」の選択が${topCats[0].count}件と多く並んでいます。${CATEGORY_GENTLE_NOTES[topCats[0].id] || ''}`;
-  } else {
+  } else if (topCats.length >= 2) {
     const names = topCats.map((c) => `「${c.label}」`).join('と');
     headline = `今週は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
     detail = `${names}を中心に、バランスよく選択を重ねた1週間でした。`;
+  } else {
+    headline = `今週は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
+    detail = '今週の選択が静かに夜空へ積み上がっています。';
   }
 
   return {
@@ -263,4 +283,3 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
     comparisonText,
   };
 }
-

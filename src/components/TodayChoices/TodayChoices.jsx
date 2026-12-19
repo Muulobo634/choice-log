@@ -1,24 +1,13 @@
 import { useState } from 'react';
-import { getCategoryInfo, SATISFACTION_LEVELS } from '../../constants/choices';
+import { getCategoryInfo } from '../../constants/choices';
+import { formatTime, getSatisfactionLabel } from '../../utils/dateFormat';
 import './TodayChoices.css';
-
-function formatTime(isoString) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-}
-
-function getSatisfactionLabel(value) {
-  const found = SATISFACTION_LEVELS.find((item) => item.value === value);
-  return found ? found.label : '';
-}
 
 export default function TodayChoices({
   todayEntries,
   pastCount,
+  periodPastCount,
+  onEditEntry,
   onDeleteEntry,
   onOpenRecordSheet,
 }) {
@@ -93,15 +82,26 @@ export default function TodayChoices({
                   )}
 
                   {!isConfirming ? (
-                    <button
-                      type="button"
-                      id={`delete-trigger-${entry.id}`}
-                      className="choice-card__delete-btn"
-                      onClick={() => setConfirmDeleteId(entry.id)}
-                      aria-label={`「${entry.content}」の記録を取り消す`}
-                    >
-                      取り消す
-                    </button>
+                    <div className="choice-card__actions">
+                      <button
+                        type="button"
+                        id={`edit-trigger-${entry.id}`}
+                        className="choice-card__edit-btn"
+                        onClick={() => onEditEntry(entry)}
+                        aria-label={`「${entry.content}」の記録を編集する`}
+                      >
+                        編集
+                      </button>
+                      <button
+                        type="button"
+                        id={`delete-trigger-${entry.id}`}
+                        className="choice-card__delete-btn"
+                        onClick={() => setConfirmDeleteId(entry.id)}
+                        aria-label={`「${entry.content}」の記録を取り消す`}
+                      >
+                        取り消す
+                      </button>
+                    </div>
                   ) : (
                     <div className="choice-card__confirm-group">
                       <button
@@ -184,10 +184,18 @@ export default function TodayChoices({
         </ul>
       )}
 
-      {pastCount > 0 && (
+      {periodPastCount > 0 ? (
         <p className="today-choices__past-note" id="past-stars-note">
-          ✦ これまでの夜空にも、{pastCount}個の星が静かに輝いています（星をタップすると見返せます）
+          ✦ この2週間の夜空には、今日以外の星も{periodPastCount}
+          個輝いています（星をタップすると見返せます）
         </p>
+      ) : (
+        pastCount > 0 && (
+          <p className="today-choices__past-note" id="past-stars-note">
+            ✦ これまでの履歴に{pastCount}
+            個の星が記録されています（「履歴」タブからいつでも見返せます）
+          </p>
+        )
       )}
     </section>
   );

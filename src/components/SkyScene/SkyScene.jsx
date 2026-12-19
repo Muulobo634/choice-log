@@ -1,7 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getCategoryInfo } from '../../constants/choices';
 import { getCurrentConstellationPeriod } from '../../constants/constellations';
+import { formatShortDate } from '../../utils/dateFormat';
+import { compareIsoTimestamps } from '../../utils/storage';
 import './SkyScene.css';
+
+// 2週間内に大量記録された場合も夜空の静けさとタップしやすさを保つための表示上限
+const MAX_COMPANION_STARS = 36;
 
 /**
  * 星座の主要星数を超えて記録された「おとも星（追加の選択）」の配置座標を計算
@@ -26,59 +31,84 @@ function computeCompanionStarCoords(id) {
   return { x, y, twinkleDelay, twinkleDuration };
 }
 
-function formatShortDate(dateStr) {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  return `${Number(parts[1])}月${Number(parts[2])}日`;
-}
-
 export default function SkyScene({ entries, todayDate, newlyAddedId }) {
-  const [selectedStar, setSelectedStar] = useState(null);
+  const [selectedStarId, setSelectedStarId] = useState(null);
   const [showConstellationInfo, setShowConstellationInfo] = useState(false);
 
-  const period = getCurrentConstellationPeriod(todayDate);
+  const period = useMemo(
+    () => getCurrentConstellationPeriod(todayDate),
+    [todayDate]
+  );
   const { constellation } = period;
   const totalSlots = constellation.stars.length;
 
-  // 現在の2週間サイクルに属する記録を古い順に並べる（1件目が星座の1つ目の星を灯す）
-  const periodEntries = [...entries]
-    .filter(
-      (entry) =>
-        entry.date >= period.startDate && entry.date <= period.endDate
-    )
-    .reverse();
+  // 現在の2週間サイクルに属する記録を createdAt 昇順で明示的に並べる（1件目が星座の1つ目の星を灯す）
+  const periodEntries = useMemo(() => {
+    return entries
+      .filter(
+        (entry) =>
+          entry.date >= period.startDate && entry.date <= period.endDate
+      )
+      .sort((a, b) => {
+        const cmp = compareIsoTimestamps(a.createdAt, b.createdAt);
+        if (cmp !== 0) return cmp;
+        if (a.id === b.id) return 0;
+        return a.id < b.id ? -1 : 1;
+      });
+  }, [entries, period.startDate, period.endDate]);
 
   const litCount = Math.min(periodEntries.length, totalSlots);
   const isCompleted = litCount >= totalSlots;
 
   // 星座の主要星スロットと記録を対応付け
-  const constellationNodes = constellation.stars.map((starDef, idx) => {
-    const entry = periodEntries[idx] || null;
-    return {
+  const constellationNodes = useMemo(() => {
+    return constellation.stars.map((starDef, idx) => ({
       index: idx,
       starName: starDef.name,
       x: starDef.x,
       y: starDef.y,
+      entry: periodEntries[idx] || null,
+    }));
+  }, [constellation.stars, periodEntries]);
+
+  // 主要星数を超えて記録された分は新しい記録を優先して最大36個まで「おとも星」として描画
+  const companionStars = useMemo(() => {
+    const overflow = periodEntries.slice(totalSlots);
+    const visibleOverflow =
+      overflow.length > MAX_COMPANION_STARS
+        ? overflow.slice(-MAX_COMPANION_STARS)
+        : overflow;
+    return visibleOverflow.map((entry) => ({
       entry,
-    };
-  });
+      coords: computeCompanionStarCoords(entry.id),
+    }));
+  }, [periodEntries, totalSlots]);
 
-  // 主要星数を超えて記録された分は周囲に輝く「おとも星」として夜空に並べる
-  const companionEntries = periodEntries.slice(totalSlots);
+  // 選択中の星はIDから最新の記録を引くため、編集や削除後も常に最新内容が表示される
+  const activeMemory = useMemo(() => {
+    if (!selectedStarId) return null;
+    const nodeMatch = constellationNodes.find(
+      (node) => node.entry?.id === selectedStarId
+    );
+    if (nodeMatch) {
+      return { entry: nodeMatch.entry, starName: nodeMatch.starName };
+    }
+    const companionMatch = companionStars.find(
+      (item) => item.entry.id === selectedStarId
+    );
+    if (companionMatch) {
+      return { entry: companionMatch.entry, starName: null };
+    }
+    return null;
+  }, [selectedStarId, constellationNodes, companionStars]);
 
-  const activeMemory =
-    selectedStar &&
-    entries.some((e) => e.id === selectedStar.entry.id)
-      ? selectedStar
-      : null;
   const activeCategory = activeMemory
     ? getCategoryInfo(activeMemory.entry.category)
     : null;
 
   const handleBackgroundClick = (event) => {
     if (event.target === event.currentTarget) {
-      setSelectedStar(null);
+      setSelectedStarId(null);
       setShowConstellationInfo(false);
     }
   };
@@ -97,10 +127,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
       <div className="sky-scene__scrim-bottom" aria-hidden="true" />
 
       {/* 2週間の季節の星座レイヤー（ガイド線 ＆ 灯った星座線） */}
-      <div
-        className="sky-scene__stage"
-        onClick={handleBackgroundClick}
-      >
+      <div className="sky-scene__stage" onClick={handleBackgroundClick}>
         <svg
           className="sky-scene__constellation-svg"
           viewBox="0 0 100 100"
@@ -183,10 +210,8 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
               }}
               onClick={() => {
                 setShowConstellationInfo(false);
-                setSelectedStar((prev) =>
-                  prev?.entry.id === entry.id
-                    ? null
-                    : { entry, starName: node.starName }
+                setSelectedStarId((prev) =>
+                  prev === entry.id ? null : entry.id
                 );
               }}
               aria-label={`${constellation.name}の星「${node.starName}」（${category.label}）：${entry.content}`}
@@ -208,9 +233,8 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
         })}
 
         {/* 星座完成後に追加された選択の星（周囲に静かに輝くおとも星） */}
-        {companionEntries.map((entry) => {
+        {companionStars.map(({ entry, coords }) => {
           const category = getCategoryInfo(entry.category);
-          const coords = computeCompanionStarCoords(entry.id);
           const isNew = entry.id === newlyAddedId;
           const isSelected = activeMemory?.entry.id === entry.id;
 
@@ -236,8 +260,8 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
               }}
               onClick={() => {
                 setShowConstellationInfo(false);
-                setSelectedStar((prev) =>
-                  prev?.entry.id === entry.id ? null : { entry, starName: null }
+                setSelectedStarId((prev) =>
+                  prev === entry.id ? null : entry.id
                 );
               }}
               aria-label={`${formatShortDate(entry.date)}の選択（${category.label}）：${entry.content}`}
@@ -270,7 +294,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
               : 'constellation-pill'
           }
           onClick={() => {
-            setSelectedStar(null);
+            setSelectedStarId(null);
             setShowConstellationInfo((prev) => !prev);
           }}
           aria-expanded={showConstellationInfo}
@@ -344,7 +368,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
               type="button"
               id="close-star-memory-btn"
               className="sky-scene__memory-close"
-              onClick={() => setSelectedStar(null)}
+              onClick={() => setSelectedStarId(null)}
               aria-label="星のメモを閉じる"
             >
               ×

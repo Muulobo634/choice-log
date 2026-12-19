@@ -399,3 +399,13 @@
   opacity: 0.42;
   cursor: not-allowed;
 }
+
+.record-sheet:focus {
+  outline: none;
+}
+
+.record-field__counter {
+  font-size: 0.72rem;
+  color: var(--moonlight-muted);
+  font-variant-numeric: tabular-nums;
+}

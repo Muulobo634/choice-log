@@ -1,0 +1,48 @@
+.error-fallback {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.error-fallback__card {
+  width: 100%;
+  padding: 26px 22px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.error-fallback__star {
+  font-size: 1.5rem;
+  color: var(--cat-create);
+}
+
+.error-fallback__title {
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.error-fallback__body {
+  font-size: 0.84rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.65;
+}
+
+.error-fallback__btn {
+  margin-top: 4px;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  background: #25433f;
+  border: 1px solid #79aa99;
+  color: #e2f2eb;
+  font-size: 0.86rem;
+  font-weight: 500;
+}

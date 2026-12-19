@@ -1,60 +1,109 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CATEGORIES,
-  CATEGORY_MAP,
+  getCategoryInfo,
   REASON_PRESETS,
   SATISFACTION_LEVELS,
 } from '../../constants/choices';
 import './RecordSheet.css';
 
-export default function RecordSheet({ isOpen, onClose, onSave }) {
-  const [category, setCategory] = useState('learn');
-  const [content, setContent] = useState('');
-  const [showOptional, setShowOptional] = useState(false);
-  const [reasonPreset, setReasonPreset] = useState(null);
-  const [reasonText, setReasonText] = useState('');
-  const [satisfaction, setSatisfaction] = useState(null);
-  const [memo, setMemo] = useState('');
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  // シートが開いている間は背面スクロールを止め、Escapeキーでも閉じられるようにする
+const CONTENT_MAX = 80;
+const REASON_TEXT_MAX = 60;
+const MEMO_MAX = 240;
+
+function RecordSheetDialog({ editingEntry, onClose, onSave }) {
+  const isEditMode = Boolean(editingEntry);
+
+  const [category, setCategory] = useState(
+    () => editingEntry?.category || 'learn'
+  );
+  const [content, setContent] = useState(() => editingEntry?.content || '');
+  const [reasonPreset, setReasonPreset] = useState(
+    () => editingEntry?.reasonPreset || null
+  );
+  const [reasonText, setReasonText] = useState(
+    () => editingEntry?.reasonText || ''
+  );
+  const [satisfaction, setSatisfaction] = useState(
+    () => editingEntry?.satisfaction ?? null
+  );
+  const [memo, setMemo] = useState(() => editingEntry?.memo || '');
+  const [showOptional, setShowOptional] = useState(() =>
+    Boolean(
+      editingEntry &&
+        (editingEntry.reasonPreset ||
+          editingEntry.reasonText ||
+          editingEntry.satisfaction ||
+          editingEntry.memo)
+    )
+  );
+
+  const dialogRef = useRef(null);
+
+  // 背面スクロール抑止・Escape閉じ・フォーカストラップ・閉じた際のフォーカス復元
   useEffect(() => {
-    if (!isOpen) return undefined;
-
+    const previousFocus =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    // モバイルで勝手にキーボードが立ち上がらないよう、ダイアログ本体へ静かにフォーカスを移す
+    dialogRef.current?.focus();
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll(
+          FOCUSABLE_SELECTOR
+        );
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (event.shiftKey) {
+          if (
+            document.activeElement === first ||
+            document.activeElement === dialogRef.current
+          ) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus && document.contains(previousFocus)) {
+        previousFocus.focus();
+      }
     };
-  }, [isOpen, onClose]);
+  }, [onClose]);
 
-  if (!isOpen) return null;
-
-  const activeCategory = CATEGORY_MAP[category] || CATEGORIES[0];
+  const activeCategory = getCategoryInfo(category);
   const canSubmit = Boolean(category && content.trim().length > 0);
   const optionalCount = [
     reasonPreset || reasonText.trim(),
     satisfaction,
     memo.trim(),
   ].filter(Boolean).length;
-
-  const resetForm = () => {
-    setCategory('learn');
-    setContent('');
-    setShowOptional(false);
-    setReasonPreset(null);
-    setReasonText('');
-    setSatisfaction(null);
-    setMemo('');
-  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -68,7 +117,6 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
       satisfaction,
       memo: memo.trim(),
     });
-    resetForm();
   };
 
   const handleBackdropClick = (event) => {
@@ -84,21 +132,25 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
       onClick={handleBackdropClick}
     >
       <div
+        ref={dialogRef}
         className="record-sheet"
         id="record-sheet-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="record-sheet-title"
+        tabIndex={-1}
       >
         <div className="record-sheet__handle" aria-hidden="true" />
 
         <div className="record-sheet__top-bar">
           <div>
             <h2 className="record-sheet__title" id="record-sheet-title">
-              選択を星に残す
+              {isEditMode ? '記録を編集する' : '選択を星に残す'}
             </h2>
             <p className="record-sheet__subtitle">
-              カテゴリーとひとことだけで記録できます
+              {isEditMode
+                ? '内容やカテゴリーを後からいつでも直せます'
+                : 'カテゴリーとひとことだけで記録できます'}
             </p>
           </div>
           <button
@@ -172,13 +224,20 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
 
             {/* 必須2：活動内容 */}
             <div className="record-field">
-              <label
-                className="record-field__label"
-                htmlFor="choice-content-input"
-              >
-                どんな選択をしましたか？{' '}
-                <span className="record-field__req">必須</span>
-              </label>
+              <div className="record-field__label-row">
+                <label
+                  className="record-field__label"
+                  htmlFor="choice-content-input"
+                >
+                  どんな選択をしましたか？{' '}
+                  <span className="record-field__req">必須</span>
+                </label>
+                {content.length >= 60 && (
+                  <span className="record-field__counter" aria-live="polite">
+                    {content.length} / {CONTENT_MAX}
+                  </span>
+                )}
+              </div>
               <input
                 id="choice-content-input"
                 type="text"
@@ -186,7 +245,7 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
                 placeholder={activeCategory.placeholder}
-                maxLength={80}
+                maxLength={CONTENT_MAX}
                 autoComplete="off"
               />
             </div>
@@ -263,7 +322,7 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
                           ? '理由を自分の言葉で書いてみましょう（空欄でもOK）'
                           : '自分の言葉で理由を添える場合（任意）'
                       }
-                      maxLength={60}
+                      maxLength={REASON_TEXT_MAX}
                     />
                   </div>
 
@@ -329,13 +388,23 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
 
                   {/* 任意3：詳細メモ */}
                   <div className="record-field">
-                    <label
-                      className="record-field__label"
-                      htmlFor="choice-memo-input"
-                    >
-                      ひとことメモ{' '}
-                      <span className="record-field__opt">任意</span>
-                    </label>
+                    <div className="record-field__label-row">
+                      <label
+                        className="record-field__label"
+                        htmlFor="choice-memo-input"
+                      >
+                        ひとことメモ{' '}
+                        <span className="record-field__opt">任意</span>
+                      </label>
+                      {memo.length >= 180 && (
+                        <span
+                          className="record-field__counter"
+                          aria-live="polite"
+                        >
+                          {memo.length} / {MEMO_MAX}
+                        </span>
+                      )}
+                    </div>
                     <textarea
                       id="choice-memo-input"
                       className="record-textarea"
@@ -343,7 +412,7 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
                       value={memo}
                       onChange={(event) => setMemo(event.target.value)}
                       placeholder="感じたことや残しておきたいメモがあれば自由に"
-                      maxLength={240}
+                      maxLength={MEMO_MAX}
                     />
                   </div>
                 </div>
@@ -358,11 +427,24 @@ export default function RecordSheet({ isOpen, onClose, onSave }) {
               className="record-submit-btn"
               disabled={!canSubmit}
             >
-              ✦ 夜空に星を残す
+              {isEditMode ? '✦ 変更を保存する' : '✦ 夜空に星を残す'}
             </button>
           </div>
         </form>
       </div>
     </div>
+  );
+}
+
+export default function RecordSheet({ isOpen, editingEntry, onClose, onSave }) {
+  if (!isOpen) return null;
+
+  return (
+    <RecordSheetDialog
+      key={editingEntry ? editingEntry.id : 'new'}
+      editingEntry={editingEntry}
+      onClose={onClose}
+      onSave={onSave}
+    />
   );
 }

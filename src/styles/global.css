@@ -1,4 +1,5 @@
 @import './variables.css';
+@import './shared.css';
 
 *,
 *::before,
@@ -90,4 +91,16 @@ textarea:focus-visible {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* OSの「視覚効果を減らす」設定を尊重し、穏やかにアニメーションを抑える */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

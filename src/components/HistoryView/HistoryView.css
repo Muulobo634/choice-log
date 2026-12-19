@@ -282,8 +282,13 @@
   color: var(--moonlight-primary);
 }
 
-.backup-btn--secondary:hover {
+.backup-btn--secondary:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.09);
+}
+
+.backup-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .backup-card__notice {

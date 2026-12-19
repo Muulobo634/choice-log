@@ -1,0 +1,284 @@
+/* 複数画面で共有されるカード・ボタン・レビュー系UIスタイル
+ * （特定画面の CSS 読み込み順に依存しないよう、ここに明示的に集約しています）
+ */
+
+/* 記録カードの共通パーツ（TodayChoices / HistoryView 共有） */
+.choice-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.choice-card__badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.choice-card__time {
+  font-size: 0.75rem;
+  color: var(--moonlight-muted);
+}
+
+.choice-card__actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.choice-card__edit-btn,
+.choice-card__delete-btn {
+  font-size: 0.73rem;
+  color: var(--moonlight-muted);
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  opacity: 0.8;
+  transition: opacity 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.choice-card__edit-btn:hover,
+.choice-card__delete-btn:hover {
+  opacity: 1;
+  color: var(--moonlight-secondary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.choice-card__confirm-group {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.choice-card__confirm-yes {
+  font-size: 0.73rem;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(230, 170, 170, 0.18);
+  color: #f0b8b8;
+}
+
+.choice-card__confirm-no {
+  font-size: 0.73rem;
+  padding: 3px 8px;
+  color: var(--moonlight-secondary);
+}
+
+.choice-card__extra-label {
+  color: var(--moonlight-muted);
+}
+
+.choice-card__reason,
+.choice-card__satisfaction {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.choice-card__stars {
+  display: inline-flex;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+.choice-card__star {
+  font-size: 0.75rem;
+  color: rgba(244, 239, 224, 0.2);
+}
+
+.choice-card__star--filled {
+  color: var(--cat-create);
+}
+
+.choice-card__satisfaction-text {
+  font-size: 0.76rem;
+  color: var(--moonlight-muted);
+}
+
+.choice-card__memo {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 空状態などの穏やかなアクションボタン（DailyReview / WeeklyReview / HistoryView 共有） */
+.discovery-card__action {
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 8px 15px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  border: 1px solid rgba(138, 184, 166, 0.28);
+  color: var(--cat-play);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+/* レビュー共通セクションカード・内訳バー・印象選択（DailyReview / WeeklyReview 共有） */
+.review-section-card {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-section-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.review-section-card__title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+}
+
+.review-section-card__meta {
+  font-size: 0.78rem;
+  color: var(--moonlight-muted);
+}
+
+.review-section-card__opt {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 239, 224, 0.08);
+  color: var(--moonlight-muted);
+}
+
+.category-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-breakdown__row {
+  display: grid;
+  grid-template-columns: 82px 1fr 36px;
+  align-items: center;
+  gap: 10px;
+}
+
+.category-breakdown__label-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.category-breakdown__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.category-breakdown__name {
+  font-size: 0.82rem;
+  color: var(--moonlight-secondary);
+}
+
+.category-breakdown__bar-track {
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(244, 239, 224, 0.07);
+  overflow: hidden;
+}
+
+.category-breakdown__bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.35s var(--ease-gentle);
+}
+
+.category-breakdown__count {
+  font-size: 0.78rem;
+  color: var(--moonlight-muted);
+  text-align: right;
+}
+
+.daily-question__prompt {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--moonlight-primary);
+}
+
+.daily-question__hint {
+  font-size: 0.76rem;
+  color: var(--moonlight-muted);
+  margin-top: -6px;
+}
+
+.memorable-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.memorable-option {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(244, 239, 224, 0.09);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.memorable-option--picked {
+  background: #25433f;
+  border-color: #79aa99;
+}
+
+.memorable-option__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.memorable-option__text {
+  flex: 1;
+  font-size: 0.86rem;
+  color: var(--moonlight-primary);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.memorable-option__badge {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(232, 195, 130, 0.18);
+  color: var(--cat-create);
+  flex-shrink: 0;
+}
+
+.reflection-item__badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.reflection-item__memorable-tag {
+  font-size: 0.71rem;
+  color: var(--cat-create);
+  margin-left: auto;
+}

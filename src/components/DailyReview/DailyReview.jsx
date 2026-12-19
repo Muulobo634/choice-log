@@ -1,27 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getCategoryInfo, REASON_PRESETS } from '../../constants/choices';
+import { formatJapaneseDate, formatTime } from '../../utils/dateFormat';
 import { generateDailyReview } from '../../utils/reviewGenerator';
 import WeeklyReview from '../WeeklyReview/WeeklyReview';
 import './DailyReview.css';
-
-const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
-function formatJapaneseDate(dateStr) {
-  if (!dateStr) return '';
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dateObj = new Date(y, m - 1, d);
-  const weekday = WEEKDAYS[dateObj.getDay()] || '';
-  return `${m}月${d}日（${weekday}）`;
-}
-
-function formatTime(isoString) {
-  if (!isoString) return '';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${String(date.getHours()).padStart(2, '0')}:${String(
-    date.getMinutes()
-  ).padStart(2, '0')}`;
-}
 
 export default function DailyReview({
   todayDate,
@@ -39,7 +21,10 @@ export default function DailyReview({
   const [editingReasonId, setEditingReasonId] = useState(null);
   const [draftReason, setDraftReason] = useState('');
 
-  const review = generateDailyReview(todayEntries);
+  const review = useMemo(
+    () => generateDailyReview(todayEntries),
+    [todayEntries]
+  );
 
   const startEditReflection = (entry) => {
     if (editingReasonId === entry.id) {

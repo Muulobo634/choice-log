@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import { getCategoryInfo } from '../../constants/choices';
+import { formatSlashDate } from '../../utils/dateFormat';
 import { generateWeeklyReview } from '../../utils/reviewGenerator';
 import './WeeklyReview.css';
 
@@ -18,13 +20,6 @@ function computeMiniStarCoords(id) {
   };
 }
 
-function formatShortDate(dateStr) {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-');
-  if (parts.length !== 3) return dateStr;
-  return `${Number(parts[1])}/${Number(parts[2])}`;
-}
-
 export default function WeeklyReview({
   todayDate,
   entries,
@@ -33,14 +28,16 @@ export default function WeeklyReview({
   onSelectWeeklyMemorable,
   onOpenRecordSheet,
 }) {
-  const report = generateWeeklyReview(entries, dailyReviews, todayDate);
+  const report = useMemo(
+    () => generateWeeklyReview(entries, dailyReviews, todayDate),
+    [entries, dailyReviews, todayDate]
+  );
   const weekKey = report.week.weekKey;
   const weeklyMemorableId = weeklyReviews[weekKey]?.memorableEntryId || null;
 
   // 1週間の星空成果カード用に星座標を計算（古い順に並べて柔らかい線でつなぐ）
-  const chronologicalStars = [...report.weekEntries]
-    .reverse()
-    .map((entry) => {
+  const chronologicalStars = useMemo(() => {
+    return [...report.weekEntries].reverse().map((entry) => {
       const cat = getCategoryInfo(entry.category);
       const coords = computeMiniStarCoords(entry.id);
       return {
@@ -50,6 +47,7 @@ export default function WeeklyReview({
         y: coords.y,
       };
     });
+  }, [report.weekEntries]);
 
   return (
     <div className="weekly-review" id="weekly-review-panel">
@@ -252,7 +250,7 @@ export default function WeeklyReview({
                         aria-hidden="true"
                       />
                       <span className="weekly-daily-picks__date">
-                        {formatShortDate(entry.date)}
+                        {formatSlashDate(entry.date)}
                       </span>
                       <span className="weekly-daily-picks__text">
                         {entry.content}
@@ -300,7 +298,7 @@ export default function WeeklyReview({
                     aria-hidden="true"
                   />
                   <span className="weekly-option__date">
-                    {formatShortDate(entry.date)}
+                    {formatSlashDate(entry.date)}
                   </span>
                   <span className="memorable-option__text">
                     {entry.content}
@@ -344,7 +342,7 @@ export default function WeeklyReview({
                 <li key={entry.id} className="weekly-entry-item">
                   <div className="weekly-entry-item__meta">
                     <span className="weekly-entry-item__date">
-                      {formatShortDate(entry.date)}
+                      {formatSlashDate(entry.date)}
                     </span>
                     <span
                       className="reflection-item__badge"

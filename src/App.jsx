@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FEEDBACK_MESSAGES, getCategoryInfo } from './constants/choices';
+import { getCurrentConstellationPeriod } from './constants/constellations';
 import {
   createBackupPayload,
   createChoiceEntry,
@@ -51,6 +52,7 @@ export default function App() {
   const [todayDate, setTodayDate] = useState(() => getLocalDateString());
   const [activeTab, setActiveTab] = useState('home');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState(null);
   const [newlyAddedId, setNewlyAddedId] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [storageWarning, setStorageWarning] = useState(false);
@@ -66,6 +68,15 @@ export default function App() {
     () => entries.length - todayEntries.length,
     [entries.length, todayEntries.length]
   );
+  const periodPastCount = useMemo(() => {
+    const period = getCurrentConstellationPeriod(todayDate);
+    return entries.filter(
+      (entry) =>
+        entry.date !== todayDate &&
+        entry.date >= period.startDate &&
+        entry.date <= period.endDate
+    ).length;
+  }, [entries, todayDate]);
   const todayMemorableId = dailyReviews[todayDate]?.memorableEntryId || null;
 
   // PWA復帰時や別タブから戻った際に日付跨ぎを検知して自動更新する
@@ -85,6 +96,27 @@ export default function App() {
     };
   }, []);
 
+  // アプリを開きっぱなしで午前0時を過ぎた場合も自動で日付を切り替える（常時ポーリングなし）
+  useEffect(() => {
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      1,
+      0
+    );
+    const delayMs = Math.max(1000, nextMidnight.getTime() - now.getTime());
+    const timerId = setTimeout(() => {
+      const latestDate = getLocalDateString();
+      setTodayDate((prev) => (prev === latestDate ? prev : latestDate));
+    }, delayMs);
+
+    return () => clearTimeout(timerId);
+  }, [todayDate]);
+
   // ブラウザーによる自動データ整理を防ぐためストレージ永続化を安全にリクエストする
   useEffect(() => {
     try {
@@ -103,19 +135,63 @@ export default function App() {
     };
   }, []);
 
-  const showGentleFeedback = (message, color = '#98D2B8') => {
+  const showGentleFeedback = useCallback((message, color = '#98D2B8') => {
     setFeedback({ message, color });
     if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
     feedbackTimerRef.current = setTimeout(() => {
       setFeedback(null);
     }, 3400);
-  };
+  }, []);
+
+  const handleChangeTab = useCallback((nextTab) => {
+    setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleOpenNewRecord = useCallback(() => {
+    setEditingEntry(null);
+    setIsSheetOpen(true);
+  }, []);
+
+  const handleStartEditEntry = useCallback((entry) => {
+    setEditingEntry(entry);
+    setIsSheetOpen(true);
+  }, []);
 
   const handleCloseSheet = useCallback(() => {
     setIsSheetOpen(false);
+    setEditingEntry(null);
   }, []);
 
   const handleSaveChoice = (formValues) => {
+    // 既存記録の編集モード（ID・日付・作成日時・振り返りの気づきはそのまま保持）
+    if (editingEntry) {
+      const updatedEntries = entries.map((entry) =>
+        entry.id === editingEntry.id
+          ? {
+              ...entry,
+              category: formValues.category,
+              content: formValues.content,
+              reasonPreset: formValues.reasonPreset || null,
+              reasonText: formValues.reasonText || '',
+              satisfaction: formValues.satisfaction || null,
+              memo: formValues.memo || '',
+            }
+          : entry
+      );
+
+      setEntries(updatedEntries);
+      const result = saveChoices(updatedEntries);
+      setStorageWarning(!result.ok);
+      setIsSheetOpen(false);
+      setEditingEntry(null);
+
+      const categoryInfo = getCategoryInfo(formValues.category);
+      showGentleFeedback('選択の記録を更新しました。', categoryInfo.color);
+      return;
+    }
+
+    // 新規記録モード
     const latestDate = getLocalDateString();
     setTodayDate((prev) => (prev === latestDate ? prev : latestDate));
 
@@ -126,6 +202,7 @@ export default function App() {
     const result = saveChoices(updatedEntries);
     setStorageWarning(!result.ok);
     setIsSheetOpen(false);
+    setEditingEntry(null);
     setActiveTab('home');
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -259,19 +336,33 @@ export default function App() {
       parsed.data
     );
 
+    const r1 = saveChoices(merged.entries);
+    const r2 = saveDailyReviews(merged.dailyReviews);
+    const r3 = saveWeeklyReviews(merged.weeklyReviews);
+    const allSaved = r1.ok && r2.ok && r3.ok;
+    setStorageWarning(!allSaved);
+
+    if (!allSaved) {
+      return {
+        ok: false,
+        message:
+          '端末の保存容量不足またはブラウザーの制限により、復元データを保存できませんでした。',
+      };
+    }
+
     setEntries(merged.entries);
     setDailyReviews(merged.dailyReviews);
     setWeeklyReviews(merged.weeklyReviews);
 
-    const r1 = saveChoices(merged.entries);
-    const r2 = saveDailyReviews(merged.dailyReviews);
-    const r3 = saveWeeklyReviews(merged.weeklyReviews);
-    setStorageWarning(!(r1.ok && r2.ok && r3.ok));
+    const skippedNote =
+      parsed.data.skippedCount > 0
+        ? `（形式が不正な${parsed.data.skippedCount}件は安全のためスキップしました）`
+        : '';
 
     const message =
       merged.addedCount > 0
-        ? `新しく ${merged.addedCount}件の記録を復元し、合計 ${merged.entries.length}件になりました。`
-        : `バックアップを読み込みました（すべての記録はすでに保存済みです・合計 ${merged.entries.length}件）。`;
+        ? `新しく ${merged.addedCount}件の記録を復元し、合計 ${merged.entries.length}件になりました。${skippedNote}`
+        : `バックアップを読み込みました（すべての記録はすでに保存済みです・合計 ${merged.entries.length}件）。${skippedNote}`;
 
     showGentleFeedback(
       merged.addedCount > 0
@@ -287,7 +378,13 @@ export default function App() {
     <div className="app-shell" id="app-shell">
       <FeedbackToast feedback={feedback} />
 
-      <BottomNav activeTab={activeTab} onChangeTab={setActiveTab} />
+      <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />
+
+      {storageWarning && (
+        <p className="storage-warning" id="storage-warning" role="alert">
+          ブラウザーの設定（プライベートモードや容量上限等）により、端末への保存が制限されている可能性があります。
+        </p>
+      )}
 
       {activeTab === 'home' && (
         <>
@@ -303,17 +400,13 @@ export default function App() {
               newlyAddedId={newlyAddedId}
             />
 
-            {storageWarning && (
-              <p className="storage-warning" role="alert">
-                ブラウザーの設定（プライベートモード等）により、端末への保存が制限されている可能性があります。
-              </p>
-            )}
-
             <TodayChoices
               todayEntries={todayEntries}
               pastCount={pastCount}
+              periodPastCount={periodPastCount}
+              onEditEntry={handleStartEditEntry}
               onDeleteEntry={handleDeleteEntry}
-              onOpenRecordSheet={() => setIsSheetOpen(true)}
+              onOpenRecordSheet={handleOpenNewRecord}
             />
           </main>
 
@@ -322,7 +415,7 @@ export default function App() {
               type="button"
               id="open-record-sheet-btn"
               className="primary-record-btn"
-              onClick={() => setIsSheetOpen(true)}
+              onClick={handleOpenNewRecord}
             >
               <span className="primary-record-btn__icon" aria-hidden="true">
                 ✦
@@ -345,7 +438,7 @@ export default function App() {
             onSelectMemorable={handleSelectMemorable}
             onSelectWeeklyMemorable={handleSelectWeeklyMemorable}
             onUpdateReflectedReason={handleUpdateReflectedReason}
-            onOpenRecordSheet={() => setIsSheetOpen(true)}
+            onOpenRecordSheet={handleOpenNewRecord}
           />
         </main>
       )}
@@ -357,8 +450,9 @@ export default function App() {
             entries={entries}
             dailyReviews={dailyReviews}
             weeklyReviews={weeklyReviews}
+            onEditEntry={handleStartEditEntry}
             onDeleteEntry={handleDeleteEntry}
-            onOpenRecordSheet={() => setIsSheetOpen(true)}
+            onOpenRecordSheet={handleOpenNewRecord}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
           />
@@ -367,6 +461,7 @@ export default function App() {
 
       <RecordSheet
         isOpen={isSheetOpen}
+        editingEntry={editingEntry}
         onClose={handleCloseSheet}
         onSave={handleSaveChoice}
       />

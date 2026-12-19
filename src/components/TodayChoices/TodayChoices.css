@@ -98,63 +98,6 @@
   margin-bottom: 9px;
 }
 
-.choice-card__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  font-size: 0.76rem;
-  font-weight: 600;
-}
-
-.choice-card__badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.choice-card__time {
-  font-size: 0.75rem;
-  color: var(--moonlight-muted);
-}
-
-.choice-card__delete-btn {
-  margin-left: auto;
-  font-size: 0.73rem;
-  color: var(--moonlight-muted);
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
-  opacity: 0.75;
-  transition: opacity 0.2s ease, color 0.2s ease;
-}
-
-.choice-card__delete-btn:hover {
-  opacity: 1;
-  color: var(--moonlight-secondary);
-}
-
-.choice-card__confirm-group {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.choice-card__confirm-yes {
-  font-size: 0.73rem;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: rgba(230, 170, 170, 0.18);
-  color: #f0b8b8;
-}
-
-.choice-card__confirm-no {
-  font-size: 0.73rem;
-  padding: 3px 8px;
-  color: var(--moonlight-secondary);
-}
-
 .choice-card__content {
   font-size: 0.96rem;
   font-weight: 500;
@@ -172,47 +115,6 @@
   gap: 5px;
   font-size: 0.8rem;
   color: var(--moonlight-secondary);
-}
-
-.choice-card__extra-label {
-  color: var(--moonlight-muted);
-}
-
-.choice-card__reason,
-.choice-card__satisfaction {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.choice-card__stars {
-  display: inline-flex;
-  gap: 2px;
-  margin-right: 4px;
-}
-
-.choice-card__star {
-  font-size: 0.75rem;
-  color: rgba(244, 239, 224, 0.2);
-}
-
-.choice-card__star--filled {
-  color: var(--cat-create);
-}
-
-.choice-card__satisfaction-text {
-  font-size: 0.76rem;
-  color: var(--moonlight-muted);
-}
-
-.choice-card__memo {
-  margin-top: 2px;
-  font-size: 0.8rem;
-  color: var(--moonlight-secondary);
-  line-height: 1.55;
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 
 .today-choices__past-note {
