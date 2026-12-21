@@ -8,6 +8,7 @@ import { getCategoryInfo } from '../src/constants/choices.js';
 import { getCurrentConstellationPeriod } from '../src/constants/constellations.js';
 import {
   formatDateHeading,
+  formatEntryTimeLabel,
   formatJapaneseDate,
   formatShortDate,
   formatSlashDate,
@@ -19,7 +20,11 @@ import {
   generateWeeklyReview,
 } from '../src/utils/reviewGenerator.js';
 import {
+  compareEntriesNewestFirst,
   compareIsoTimestamps,
+  createChoiceEntry,
+  getLocalDateString,
+  getYesterdayDateString,
   mergeBackupData,
   parseBackupJson,
 } from '../src/utils/storage.js';
@@ -247,4 +252,34 @@ test('Service Worker isCacheableResponse blocks SPA HTML fallback for non-HTML a
     ),
     false
   );
+});
+
+test('yesterday logging handles month/year/leap boundaries, validates allowed dates, and sorts cleanly', () => {
+  assert.equal(getYesterdayDateString('2026-12-21'), '2026-12-20');
+  assert.equal(getYesterdayDateString('2026-01-01'), '2025-12-31');
+  assert.equal(getYesterdayDateString('2026-03-01'), '2026-02-28');
+  assert.equal(getYesterdayDateString('2028-03-01'), '2028-02-29');
+
+  const todayStr = getLocalDateString();
+  const yesterdayStr = getYesterdayDateString(todayStr);
+
+  const yEntry = createChoiceEntry({
+    category: 'play',
+    content: '昨日夜の散歩',
+    date: yesterdayStr,
+  });
+  assert.equal(yEntry.date, yesterdayStr);
+  assert.equal(formatEntryTimeLabel(yEntry), '翌日記録');
+
+  // 2日前や不正な日付は安全に今日へフォールバックする
+  const blockedEntry = createChoiceEntry({
+    category: 'learn',
+    content: '不正な過去日テスト',
+    date: '2020-01-01',
+  });
+  assert.equal(blockedEntry.date, todayStr);
+
+  const sorted = [yEntry, blockedEntry].sort(compareEntriesNewestFirst);
+  assert.equal(sorted[0].date, todayStr);
+  assert.equal(sorted[1].date, yesterdayStr);
 });

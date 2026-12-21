@@ -6,7 +6,7 @@ import {
 } from '../../constants/choices';
 import {
   formatDateHeading,
-  formatTime,
+  formatEntryTimeLabel,
   getSatisfactionLabel,
 } from '../../utils/dateFormat';
 import BackupCard from './BackupCard';
@@ -244,7 +244,7 @@ export default function HistoryView({
                             {cat.label}
                           </span>
                           <span className="choice-card__time">
-                            {formatTime(entry.createdAt)}
+                            {formatEntryTimeLabel(entry)}
                           </span>
 
                           {!isConfirming ? (

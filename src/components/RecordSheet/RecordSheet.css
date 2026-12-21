@@ -409,3 +409,51 @@
   color: var(--moonlight-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* 控えめな「今日 / 昨日」日付切替（デフォルトは今日で10秒入力を邪魔しない） */
+.record-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 2px;
+}
+
+.record-date-row__label {
+  font-size: 0.78rem;
+  color: var(--moonlight-muted);
+}
+
+.record-date-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(244, 239, 224, 0.1);
+  gap: 3px;
+}
+
+.record-date-switch__btn {
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--moonlight-muted);
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.record-date-switch__btn--active {
+  background: #25433f;
+  color: #e2f2eb;
+}
+
+.record-date-hint {
+  margin-top: -10px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgba(106, 156, 137, 0.12);
+  border: 1px solid rgba(138, 184, 166, 0.22);
+  font-size: 0.74rem;
+  color: var(--moonlight-secondary);
+  line-height: 1.45;
+}

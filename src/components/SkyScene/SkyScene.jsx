@@ -42,7 +42,7 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
   const { constellation } = period;
   const totalSlots = constellation.stars.length;
 
-  // 現在の2週間サイクルに属する記録を createdAt 昇順で明示的に並べる（1件目が星座の1つ目の星を灯す）
+  // 現在の2週間サイクルに属する記録を「記録日昇順 → createdAt昇順」で並べる（1件目が星座の1つ目の星を灯す）
   const periodEntries = useMemo(() => {
     return entries
       .filter(
@@ -50,6 +50,9 @@ export default function SkyScene({ entries, todayDate, newlyAddedId }) {
           entry.date >= period.startDate && entry.date <= period.endDate
       )
       .sort((a, b) => {
+        if (a.date !== b.date) {
+          return a.date < b.date ? -1 : 1;
+        }
         const cmp = compareIsoTimestamps(a.createdAt, b.createdAt);
         if (cmp !== 0) return cmp;
         if (a.id === b.id) return 0;

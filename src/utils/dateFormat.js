@@ -62,6 +62,25 @@ export function formatTime(isoString) {
 }
 
 /**
+ * 記録カード用の時刻ラベルを返す
+ * 記録日と作成日のローカル日付が異なる場合（翌日記録など）は、紛らわしい時刻の代わりに「翌日記録」を返します。
+ */
+export function formatEntryTimeLabel(entry) {
+  if (!entry?.createdAt) return '';
+  const created = new Date(entry.createdAt);
+  if (Number.isNaN(created.getTime())) return '';
+
+  const createdLocalDate = `${created.getFullYear()}-${String(
+    created.getMonth() + 1
+  ).padStart(2, '0')}-${String(created.getDate()).padStart(2, '0')}`;
+
+  if (entry.date && createdLocalDate !== entry.date) {
+    return '翌日記録';
+  }
+  return formatTime(entry.createdAt);
+}
+
+/**
  * 満足度（1〜5）に対応するラベルを返す
  */
 export function getSatisfactionLabel(value) {

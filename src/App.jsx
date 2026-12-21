@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FEEDBACK_MESSAGES, getCategoryInfo } from './constants/choices';
 import { getCurrentConstellationPeriod } from './constants/constellations';
 import {
+  compareEntriesNewestFirst,
   createBackupPayload,
   createChoiceEntry,
   getLocalDateString,
+  getYesterdayDateString,
   loadChoices,
   loadDailyReviews,
   loadWeeklyReviews,
@@ -194,17 +196,55 @@ export default function App() {
     // 新規記録モード
     const latestDate = getLocalDateString();
     setTodayDate((prev) => (prev === latestDate ? prev : latestDate));
+    const yesterdayDate = getYesterdayDateString(latestDate);
+    const targetDate =
+      formValues.dayOffset === 'yesterday' ? yesterdayDate : latestDate;
 
-    const newEntry = createChoiceEntry(formValues);
-    const updatedEntries = [newEntry, ...entries];
+    const newEntry = createChoiceEntry({
+      ...formValues,
+      date: targetDate,
+    });
+    const updatedEntries = [newEntry, ...entries].sort(
+      compareEntriesNewestFirst
+    );
 
     setEntries(updatedEntries);
     const result = saveChoices(updatedEntries);
     setStorageWarning(!result.ok);
     setIsSheetOpen(false);
     setEditingEntry(null);
-    setActiveTab('home');
 
+    const categoryInfo = getCategoryInfo(newEntry.category);
+    const isYesterdayEntry = newEntry.date !== latestDate;
+
+    if (isYesterdayEntry) {
+      const currentPeriod = getCurrentConstellationPeriod(latestDate);
+      const isInCurrentSky =
+        newEntry.date >= currentPeriod.startDate &&
+        newEntry.date <= currentPeriod.endDate;
+
+      if (isInCurrentSky) {
+        setActiveTab('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setNewlyAddedId(newEntry.id);
+        if (starAnimTimerRef.current) clearTimeout(starAnimTimerRef.current);
+        starAnimTimerRef.current = setTimeout(() => {
+          setNewlyAddedId(null);
+        }, 2400);
+        showGentleFeedback(
+          '昨日の選択を夜空の星に残しました（「履歴」からも見返せます）。',
+          categoryInfo.color
+        );
+      } else {
+        showGentleFeedback(
+          '昨日の選択を前の星座期間の記録として保存しました（「履歴」から見返せます）。',
+          categoryInfo.color
+        );
+      }
+      return;
+    }
+
+    setActiveTab('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     setNewlyAddedId(newEntry.id);
@@ -213,7 +253,6 @@ export default function App() {
       setNewlyAddedId(null);
     }, 2400);
 
-    const categoryInfo = getCategoryInfo(newEntry.category);
     const messageIndex = updatedEntries.length % FEEDBACK_MESSAGES.length;
     showGentleFeedback(FEEDBACK_MESSAGES[messageIndex], categoryInfo.color);
   };
@@ -461,6 +500,7 @@ export default function App() {
 
       <RecordSheet
         isOpen={isSheetOpen}
+        todayDate={todayDate}
         editingEntry={editingEntry}
         onClose={handleCloseSheet}
         onSave={handleSaveChoice}

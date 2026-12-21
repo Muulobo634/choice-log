@@ -5,6 +5,8 @@ import {
   REASON_PRESETS,
   SATISFACTION_LEVELS,
 } from '../../constants/choices';
+import { formatShortDate, formatSlashDate } from '../../utils/dateFormat';
+import { getYesterdayDateString } from '../../utils/storage';
 import './RecordSheet.css';
 
 const FOCUSABLE_SELECTOR =
@@ -14,9 +16,10 @@ const CONTENT_MAX = 80;
 const REASON_TEXT_MAX = 60;
 const MEMO_MAX = 240;
 
-function RecordSheetDialog({ editingEntry, onClose, onSave }) {
+function RecordSheetDialog({ todayDate, editingEntry, onClose, onSave }) {
   const isEditMode = Boolean(editingEntry);
 
+  const [dayOffset, setDayOffset] = useState('today');
   const [category, setCategory] = useState(
     () => editingEntry?.category || 'learn'
   );
@@ -42,6 +45,7 @@ function RecordSheetDialog({ editingEntry, onClose, onSave }) {
   );
 
   const dialogRef = useRef(null);
+  const yesterdayDate = getYesterdayDateString(todayDate);
 
   // 背面スクロール抑止・Escape閉じ・フォーカストラップ・閉じた際のフォーカス復元
   useEffect(() => {
@@ -110,6 +114,7 @@ function RecordSheetDialog({ editingEntry, onClose, onSave }) {
     if (!canSubmit) return;
 
     onSave({
+      dayOffset,
       category,
       content: content.trim(),
       reasonPreset,
@@ -149,7 +154,7 @@ function RecordSheetDialog({ editingEntry, onClose, onSave }) {
             </h2>
             <p className="record-sheet__subtitle">
               {isEditMode
-                ? '内容やカテゴリーを後からいつでも直せます'
+                ? `${formatShortDate(editingEntry.date)}の記録を編集中`
                 : 'カテゴリーとひとことだけで記録できます'}
             </p>
           </div>
@@ -170,6 +175,52 @@ function RecordSheetDialog({ editingEntry, onClose, onSave }) {
           onSubmit={handleSubmit}
         >
           <div className="record-sheet__scroll-area">
+            {/* 新規記録時のみ表示する控えめな「今日 / 昨日」切替（デフォルトは常に今日） */}
+            {!isEditMode && (
+              <div className="record-date-row">
+                <span className="record-date-row__label">記録する日</span>
+                <div
+                  className="record-date-switch"
+                  role="group"
+                  aria-label="記録する日の切り替え"
+                >
+                  <button
+                    type="button"
+                    id="record-date-today"
+                    className={
+                      dayOffset === 'today'
+                        ? 'record-date-switch__btn record-date-switch__btn--active'
+                        : 'record-date-switch__btn'
+                    }
+                    onClick={() => setDayOffset('today')}
+                    aria-pressed={dayOffset === 'today'}
+                  >
+                    今日
+                  </button>
+                  <button
+                    type="button"
+                    id="record-date-yesterday"
+                    className={
+                      dayOffset === 'yesterday'
+                        ? 'record-date-switch__btn record-date-switch__btn--active'
+                        : 'record-date-switch__btn'
+                    }
+                    onClick={() => setDayOffset('yesterday')}
+                    aria-pressed={dayOffset === 'yesterday'}
+                  >
+                    昨日（{formatSlashDate(yesterdayDate)}）
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isEditMode && dayOffset === 'yesterday' && (
+              <p className="record-date-hint" id="record-yesterday-hint">
+                {formatShortDate(yesterdayDate)}
+                の選択として残します（保存後は「履歴」からいつでも見返せます）
+              </p>
+            )}
+
             {/* 必須1：カテゴリー選択（ワンタップ） */}
             <fieldset className="record-field">
               <legend className="record-field__label">
@@ -427,7 +478,11 @@ function RecordSheetDialog({ editingEntry, onClose, onSave }) {
               className="record-submit-btn"
               disabled={!canSubmit}
             >
-              {isEditMode ? '✦ 変更を保存する' : '✦ 夜空に星を残す'}
+              {isEditMode
+                ? '✦ 変更を保存する'
+                : dayOffset === 'yesterday'
+                  ? '✦ 昨日の星を残す'
+                  : '✦ 夜空に星を残す'}
             </button>
           </div>
         </form>
@@ -436,12 +491,19 @@ function RecordSheetDialog({ editingEntry, onClose, onSave }) {
   );
 }
 
-export default function RecordSheet({ isOpen, editingEntry, onClose, onSave }) {
+export default function RecordSheet({
+  isOpen,
+  todayDate,
+  editingEntry,
+  onClose,
+  onSave,
+}) {
   if (!isOpen) return null;
 
   return (
     <RecordSheetDialog
-      key={editingEntry ? editingEntry.id : 'new'}
+      key={editingEntry ? editingEntry.id : `new-${todayDate}`}
+      todayDate={todayDate}
       editingEntry={editingEntry}
       onClose={onClose}
       onSave={onSave}

@@ -20,6 +20,21 @@ export function getLocalDateString(date = new Date()) {
 }
 
 /**
+ * 指定日（YYYY-MM-DD）の1日前（昨日）のローカル日付文字列を返す
+ * 月初・年始・うるう年も端末のローカル暦で正確に計算します。
+ */
+export function getYesterdayDateString(todayDateStr = getLocalDateString()) {
+  if (typeof todayDateStr === 'string' && DATE_KEY_PATTERN.test(todayDateStr)) {
+    const [year, month, day] = todayDateStr.split('-').map(Number);
+    return getLocalDateString(new Date(year, month - 1, day - 1));
+  }
+  const now = new Date();
+  return getLocalDateString(
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+  );
+}
+
+/**
  * カテゴリーIDが安全な文字列形式か確認する
  * 将来追加されたカテゴリーや旧バージョンでの復元時に、元のカテゴリーIDを無言で書き換えないための処理です。
  */
@@ -177,21 +192,27 @@ export function saveChoices(entries) {
 
 /**
  * フォームの入力値から新しい記録データを作成する
+ * date は省略時に今日となり、指定された場合は「今日」または「昨日」のみ安全に受け付けます。
  */
 export function createChoiceEntry({
   category,
   content,
+  date = null,
   reasonPreset = null,
   reasonText = '',
   satisfaction = null,
   memo = '',
 }) {
   const now = new Date();
+  const todayStr = getLocalDateString(now);
+  const yesterdayStr = getYesterdayDateString(todayStr);
+  const resolvedDate =
+    date === yesterdayStr || date === todayStr ? date : todayStr;
   const randomSuffix = Math.random().toString(36).slice(2, 7);
 
   return {
     id: `cl_${now.getTime()}_${randomSuffix}`,
-    date: getLocalDateString(now),
+    date: resolvedDate,
     createdAt: now.toISOString(),
     category: sanitizeCategoryId(category),
     content: content.trim(),
@@ -352,6 +373,20 @@ export function parseBackupJson(jsonText) {
 }
 
 /**
+ * 記録一覧を「記録日（新しい順）→ 作成日時（新しい順）→ ID」で安定ソートするための比較関数
+ * 翌日記録（昨日分）を追加・復元しても日付順が崩れないようにします。
+ */
+export function compareEntriesNewestFirst(a, b) {
+  if (a.date !== b.date) {
+    return a.date < b.date ? 1 : -1;
+  }
+  const cmp = compareIsoTimestamps(b.createdAt, a.createdAt);
+  if (cmp !== 0) return cmp;
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? 1 : -1;
+}
+
+/**
  * 現在の記録とバックアップを安全に統合（マージ）する
  * 同じIDの記録は重複させず、新しい順に並べ替えます。
  */
@@ -378,12 +413,9 @@ export function mergeBackupData(current, incoming) {
     }
   }
 
-  const mergedEntries = Array.from(byId.values()).sort((a, b) => {
-    const cmp = compareIsoTimestamps(b.createdAt, a.createdAt);
-    if (cmp !== 0) return cmp;
-    if (a.id === b.id) return 0;
-    return a.id < b.id ? 1 : -1;
-  });
+  const mergedEntries = Array.from(byId.values()).sort(
+    compareEntriesNewestFirst
+  );
 
   const mergedDailyReviews = mergeReviewsMap(
     current.dailyReviews,
