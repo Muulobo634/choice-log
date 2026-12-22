@@ -9,10 +9,13 @@ import {
   formatEntryTimeLabel,
   getSatisfactionLabel,
 } from '../../utils/dateFormat';
+import { getYesterdayDateString } from '../../utils/storage';
 import BackupCard from './BackupCard';
 import './HistoryView.css';
 
 const UNKNOWN_FILTER_ID = '__other__';
+const INITIAL_VISIBLE_DAYS = 14;
+const LOAD_MORE_DAYS_STEP = 14;
 
 export default function HistoryView({
   todayDate,
@@ -26,7 +29,13 @@ export default function HistoryView({
   onImportBackup,
 }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [visibleDaysLimit, setVisibleDaysLimit] = useState(INITIAL_VISIBLE_DAYS);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  const yesterdayDate = useMemo(
+    () => getYesterdayDateString(todayDate),
+    [todayDate]
+  );
 
   const weeklyStarIds = useMemo(() => {
     const ids = new Set();
@@ -70,6 +79,17 @@ export default function HistoryView({
     return Array.from(map.entries()).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filteredEntries]);
 
+  const visibleGroups = groupedByDate.slice(0, visibleDaysLimit);
+  const remainingDaysCount = Math.max(
+    0,
+    groupedByDate.length - visibleGroups.length
+  );
+
+  const handleSelectCategory = (nextCategory) => {
+    setSelectedCategory(nextCategory);
+    setVisibleDaysLimit(INITIAL_VISIBLE_DAYS);
+  };
+
   const selectedCategoryLabel =
     selectedCategory === UNKNOWN_FILTER_ID
       ? 'その他'
@@ -111,7 +131,7 @@ export default function HistoryView({
                 ? 'history-filter-chip history-filter-chip--active'
                 : 'history-filter-chip'
             }
-            onClick={() => setSelectedCategory('all')}
+            onClick={() => handleSelectCategory('all')}
             aria-pressed={selectedCategory === 'all'}
           >
             すべて
@@ -128,7 +148,7 @@ export default function HistoryView({
                     ? 'history-filter-chip history-filter-chip--active'
                     : 'history-filter-chip'
                 }
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => handleSelectCategory(cat.id)}
                 aria-pressed={isActive}
               >
                 <span
@@ -149,7 +169,7 @@ export default function HistoryView({
                   ? 'history-filter-chip history-filter-chip--active'
                   : 'history-filter-chip'
               }
-              onClick={() => setSelectedCategory(UNKNOWN_FILTER_ID)}
+              onClick={() => handleSelectCategory(UNKNOWN_FILTER_ID)}
               aria-pressed={selectedCategory === UNKNOWN_FILTER_ID}
             >
               <span
@@ -186,11 +206,20 @@ export default function HistoryView({
           <p className="history-empty-card__body">
             他のカテゴリーを選ぶか、「すべて」に戻してこれまでの記録を眺めてみてください。
           </p>
+          <button
+            type="button"
+            id="history-reset-filter-btn"
+            className="discovery-card__action"
+            onClick={() => handleSelectCategory('all')}
+          >
+            すべての記録を表示する
+          </button>
         </div>
       ) : (
         <div className="history-groups" id="history-groups-list">
-          {groupedByDate.map(([dateStr, dayEntries]) => {
+          {visibleGroups.map(([dateStr, dayEntries]) => {
             const isToday = dateStr === todayDate;
+            const isYesterday = dateStr === yesterdayDate;
             const dailyMemorableId =
               dailyReviews?.[dateStr]?.memorableEntryId || null;
 
@@ -206,6 +235,9 @@ export default function HistoryView({
                   </h2>
                   {isToday && (
                     <span className="history-day-group__today">今日</span>
+                  )}
+                  {!isToday && isYesterday && (
+                    <span className="history-day-group__yesterday">昨日</span>
                   )}
                   <span className="history-day-group__count">
                     {dayEntries.length}件
@@ -366,6 +398,19 @@ export default function HistoryView({
               </div>
             );
           })}
+
+          {remainingDaysCount > 0 && (
+            <button
+              type="button"
+              id="history-load-more-btn"
+              className="history-load-more-btn"
+              onClick={() =>
+                setVisibleDaysLimit((prev) => prev + LOAD_MORE_DAYS_STEP)
+              }
+            >
+              過去の記録をもっと見る（残り {remainingDaysCount}日分）
+            </button>
+          )}
         </div>
       )}
 

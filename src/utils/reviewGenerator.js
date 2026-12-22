@@ -1,5 +1,5 @@
 import { CATEGORIES, getCategoryInfo } from '../constants/choices.js';
-import { getLocalDateString } from './storage.js';
+import { getLocalDateString, getYesterdayDateString } from './storage.js';
 
 const CATEGORY_GENTLE_NOTES = {
   learn: '新しいことや知識に目を向ける時間があったようです。',
@@ -50,15 +50,31 @@ function buildCategorySummary(entries) {
 }
 
 /**
- * 外部AIを使わないルールベース方式で「今日の小さな発見」を生成する
+ * デイリーレビューで切り替え可能な日付一覧（古い順）を返す
+ * 「今日」「昨日」に加えて、これまで記録があるすべての日付を含めます（記録ゼロの空白日は挟まず、気持ちよく遡れる設計）。
+ */
+export function getAvailableDailyDates(allEntries, todayDateStr) {
+  const dateSet = new Set([todayDateStr, getYesterdayDateString(todayDateStr)]);
+  for (const entry of allEntries) {
+    if (entry?.date && entry.date <= todayDateStr) {
+      dateSet.add(entry.date);
+    }
+  }
+  return Array.from(dateSet).sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * 外部AIを使わないルールベース方式で「小さな発見」を生成する
  * 記録が少ない日は利用者の性格や行動傾向を勝手に推測せず、事実だけを穏やかに伝えます。
  */
-export function generateDailyReview(todayEntries) {
-  const totalCount = todayEntries.length;
-  const categorySummary = buildCategorySummary(todayEntries);
+export function generateDailyReview(targetEntries, options = {}) {
+  const { isToday = true } = options;
+  const daySubject = isToday ? '今日' : 'この日';
+  const totalCount = targetEntries.length;
+  const categorySummary = buildCategorySummary(targetEntries);
 
   const reasonCounts = {};
-  for (const entry of todayEntries) {
+  for (const entry of targetEntries) {
     if (entry.reasonPreset) {
       reasonCounts[entry.reasonPreset] =
         (reasonCounts[entry.reasonPreset] || 0) + 1;
@@ -76,41 +92,45 @@ export function generateDailyReview(todayEntries) {
     return {
       totalCount: 0,
       categorySummary,
-      headline: '今日の記録はまだありません',
-      detail:
-        'すべての行動を記録しなくても大丈夫です。気が向いたときに、今日の選択をひとつだけ星に残してみてください。',
+      headline: isToday
+        ? '今日の記録はまだありません'
+        : 'この日の記録はありません',
+      detail: isToday
+        ? 'すべての行動を記録しなくても大丈夫です。気が向いたときに、今日の選択をひとつだけ星に残してみてください。'
+        : '記録がない日があっても大丈夫です。自分のペースでまた気が向いた日に星を残していきましょう。',
       reasonNote: null,
     };
   }
 
   // 1件のとき（少ない記録から勝手に傾向を推測しない）
   if (totalCount === 1) {
-    const onlyEntry = todayEntries[0];
+    const onlyEntry = targetEntries[0];
     const cat = getCategoryInfo(onlyEntry.category);
     return {
       totalCount: 1,
       categorySummary,
-      headline: `今日は「${cat.label}」の選択を1つ記録しました。`,
-      detail:
-        'ひとつでも星に残せたことが、今日の確かな記録です。もう少し記録が増えると、一日の傾向も見えてきます。',
+      headline: `${daySubject}は「${cat.label}」の選択を1つ記録しました。`,
+      detail: isToday
+        ? 'ひとつでも星に残せたことが、今日の確かな記録です。もう少し記録が増えると、一日の傾向も見えてきます。'
+        : 'ひとつでも星に残せたことが、この日の確かな記録です。',
       reasonNote: null,
     };
   }
 
   // 2件以上のとき（事実をもとにした穏やかな発見）
-  const headline = `今日は${totalCount}つの選択を記録しました。`;
+  const headline = `${daySubject}は${totalCount}つの選択を記録しました。`;
   let detail;
 
   if (topCategories.length === 1 && maxCount >= 2) {
     const top = topCategories[0];
-    detail = `今日は「${top.label}」に関する選択が${top.count}件と多く記録されました。${CATEGORY_GENTLE_NOTES[top.id] || ''}`;
+    detail = `${daySubject}は「${top.label}」に関する選択が${top.count}件と多く記録されました。${CATEGORY_GENTLE_NOTES[top.id] || ''}`;
   } else if (activeCategories.length >= 3) {
     detail = `${activeCategories.length}つのカテゴリーにわたって、いろいろな過ごし方を選んだ一日のようです。`;
   } else if (topCategories.length >= 2) {
     const names = topCategories.map((c) => `「${c.label}」`).join('と');
     detail = `${names}の選択がバランスよく並んでいます。自分のペースで一日を過ごせているようです。`;
   } else {
-    detail = '今日の選択が静かに夜空へ積み上がっています。';
+    detail = `${daySubject}の選択が静かに夜空へ積み上がっています。`;
   }
 
   // 選択理由が入力されている場合のみ、事実ベースの補足（推測はしない）
@@ -150,10 +170,10 @@ function addDays(dateObj, days) {
 }
 
 /**
- * 基準日が含まれる「今週（月〜日）」と「前週（月〜日）」の日付範囲を返す
+ * 基準日が含まれる「対象週（月〜日）」と「前週（月〜日）」の日付範囲を返す
  */
-export function getWeekInfo(todayDateStr) {
-  const baseDate = parseLocalDate(todayDateStr);
+export function getWeekInfo(targetDateStr, actualTodayDateStr = targetDateStr) {
+  const baseDate = parseLocalDate(targetDateStr);
   // getDay(): 日=0, 月=1 ... 土=6 -> 月曜始まり(0..6)に変換
   const mondayOffset = (baseDate.getDay() + 6) % 7;
   const weekStartDate = addDays(baseDate, -mondayOffset);
@@ -168,7 +188,7 @@ export function getWeekInfo(todayDateStr) {
       label,
       date: localStr,
       dayNum: d.getDate(),
-      isToday: localStr === todayDateStr,
+      isToday: localStr === actualTodayDateStr,
     };
   });
 
@@ -186,11 +206,43 @@ export function getWeekInfo(todayDateStr) {
 }
 
 /**
+ * ウィークリーレビューで切り替え可能な週（月曜日の日付キー・古い順）一覧を返す
+ * 「今週」「先週」に加えて、これまで記録があるすべての週を含めます。
+ */
+export function getAvailableWeekKeys(allEntries, todayDateStr) {
+  const currentWeek = getWeekInfo(todayDateStr, todayDateStr);
+  const weekKeySet = new Set([currentWeek.weekKey, currentWeek.prevStartDate]);
+
+  for (const entry of allEntries) {
+    if (entry?.date && entry.date <= currentWeek.endDate) {
+      const info = getWeekInfo(entry.date, todayDateStr);
+      weekKeySet.add(info.weekKey);
+    }
+  }
+
+  return Array.from(weekKeySet).sort((a, b) => a.localeCompare(b));
+}
+
+/**
  * ルールベース方式でウィークリーレビューを生成する
  * 前週より少ない場合も決して責めず、穏やかなトーンで1週間の成果を伝えます。
  */
-export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
-  const week = getWeekInfo(todayDateStr);
+export function generateWeeklyReview(
+  allEntries,
+  dailyReviews,
+  targetDateStr,
+  options = {}
+) {
+  const actualTodayDateStr = options.actualTodayDate || targetDateStr;
+  const week = getWeekInfo(targetDateStr, actualTodayDateStr);
+  const currentWeekKey = getWeekInfo(actualTodayDateStr, actualTodayDateStr).weekKey;
+  const isCurrentWeek =
+    options.isCurrentWeek !== undefined
+      ? options.isCurrentWeek
+      : week.weekKey === currentWeekKey;
+
+  const weekSubject = isCurrentWeek ? '今週' : 'この週';
+  const prevSubject = isCurrentWeek ? '先週' : '前週';
 
   const weekEntries = allEntries.filter(
     (e) => e.date >= week.startDate && e.date <= week.endDate
@@ -215,7 +267,7 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
   const totalCount = weekEntries.length;
   const prevCount = prevEntries.length;
 
-  // 今週のデイリーレビューで「印象的」に選ばれた記録を集める
+  // 対象週のデイリーレビューで「印象的」に選ばれた記録を集める
   const dailyMemorableIds = new Set(
     week.days
       .map((d) => dailyReviews?.[d.date]?.memorableEntryId)
@@ -228,20 +280,21 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
   // 前週との穏やかな比較メッセージ
   let comparisonText;
   if (totalCount === 0 && prevCount === 0) {
-    comparisonText =
-      '今週の夜空はこれから育ちます。ひとつでも星を残すと、ここに1週間の軌跡が浮かびます。';
+    comparisonText = isCurrentWeek
+      ? '今週の夜空はこれから育ちます。ひとつでも星を残すと、ここに1週間の軌跡が浮かびます。'
+      : 'この週と前週の記録はありませんでした。休む週も大切な自分のペースです。';
   } else if (prevCount === 0) {
-    comparisonText = `今週は新しく${totalCount}つの星が灯りました。自分のペースで素敵なスタートが切れています。`;
+    comparisonText = `${weekSubject}は新しく${totalCount}つの星が灯りました。自分のペースで素敵なスタートが切れています。`;
   } else if (totalCount > prevCount) {
     const diff = totalCount - prevCount;
-    comparisonText = `先週（${prevCount}件）より ${diff}件多く星を残せました。少しずつ記録が暮らしに馴染んできているようです。`;
+    comparisonText = `${prevSubject}（${prevCount}件）より ${diff}件多く星を残せました。少しずつ記録が暮らしに馴染んできているようです。`;
   } else if (totalCount === prevCount) {
-    comparisonText = `先週と同じ ${totalCount}件の星が灯っています。落ち着いたリズムで記録を続けられています。`;
+    comparisonText = `${prevSubject}と同じ ${totalCount}件の星が灯っています。落ち着いたリズムで記録を続けられています。`;
   } else {
-    comparisonText = `先週（${prevCount}件）よりゆったりめの ${totalCount}件でした。記録が少ない週も、大切な自分のペースです。`;
+    comparisonText = `${prevSubject}（${prevCount}件）よりゆったりめの ${totalCount}件でした。記録が少ない週も、大切な自分のペースです。`;
   }
 
-  // 今週のまとめメッセージ（ルールベース）
+  // まとめメッセージ（ルールベース）
   const maxCatCount = Math.max(0, ...categorySummary.map((c) => c.count));
   const topCats = categorySummary.filter(
     (c) => c.count === maxCatCount && c.count > 0
@@ -250,27 +303,31 @@ export function generateWeeklyReview(allEntries, dailyReviews, todayDateStr) {
   let headline;
   let detail;
   if (totalCount === 0) {
-    headline = '今週の星はまだこれからです';
-    detail =
-      '毎日の記録は必須ではありません。気が向いた日にひとつ残すだけでも、週末の空は少しずつ豊かになっていきます。';
+    headline = isCurrentWeek
+      ? '今週の星はまだこれからです'
+      : 'この週の記録はありませんでした';
+    detail = isCurrentWeek
+      ? '毎日の記録は必須ではありません。気が向いた日にひとつ残すだけでも、週末の空は少しずつ豊かになっていきます。'
+      : '毎日の記録は必須ではありません。また思い出した週の星を眺めてみてください。';
   } else if (totalCount <= 2) {
-    headline = `今週は${totalCount}つの星を夜空に残しました。`;
+    headline = `${weekSubject}は${totalCount}つの星を夜空に残しました。`;
     detail =
       '少ない数でも、振り返るきっかけを残せたことが確かな成果です。';
   } else if (topCats.length === 1) {
-    headline = `今週は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
+    headline = `${weekSubject}は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
     detail = `とくに「${topCats[0].label}」の選択が${topCats[0].count}件と多く並んでいます。${CATEGORY_GENTLE_NOTES[topCats[0].id] || ''}`;
   } else if (topCats.length >= 2) {
     const names = topCats.map((c) => `「${c.label}」`).join('と');
-    headline = `今週は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
+    headline = `${weekSubject}は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
     detail = `${names}を中心に、バランスよく選択を重ねた1週間でした。`;
   } else {
-    headline = `今週は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
-    detail = '今週の選択が静かに夜空へ積み上がっています。';
+    headline = `${weekSubject}は${activeDaysCount}日間で${totalCount}つの星が灯りました。`;
+    detail = `${weekSubject}の選択が静かに夜空へ積み上がっています。`;
   }
 
   return {
     week,
+    isCurrentWeek,
     totalCount,
     prevCount,
     activeDaysCount,

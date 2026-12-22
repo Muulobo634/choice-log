@@ -205,6 +205,12 @@
   color: var(--moonlight-primary);
 }
 
+.weekly-daily-picks__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .weekly-daily-picks__dot {
   width: 6px;
   height: 6px;
@@ -257,10 +263,14 @@
   font-size: 0.88rem;
   color: var(--moonlight-primary);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .weekly-entry-item__reflection {
   font-size: 0.77rem;
   color: var(--cat-play);
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }

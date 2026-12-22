@@ -350,6 +350,7 @@
 
 .constellation-pill {
   pointer-events: auto;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -375,11 +376,16 @@
 .constellation-pill__icon {
   color: var(--cat-create);
   font-size: 0.76rem;
+  flex-shrink: 0;
 }
 
 .constellation-pill__name {
   font-weight: 500;
   letter-spacing: 0.03em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .constellation-pill__progress {
@@ -389,6 +395,7 @@
   background: rgba(244, 239, 224, 0.1);
   color: var(--cat-play);
   font-size: 0.69rem;
+  flex-shrink: 0;
 }
 
 .constellation-pill--complete .constellation-pill__progress {
@@ -415,6 +422,7 @@
 .sky-scene__memory-meta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
   margin-bottom: 3px;
   font-size: 0.74rem;
@@ -459,6 +467,8 @@
   font-size: 0.87rem;
   color: var(--moonlight-primary);
   line-height: 1.48;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .sky-scene__memory-sub {

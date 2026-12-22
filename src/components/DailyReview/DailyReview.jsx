@@ -1,30 +1,72 @@
 import { useMemo, useState } from 'react';
 import { getCategoryInfo, REASON_PRESETS } from '../../constants/choices';
-import { formatJapaneseDate, formatTime } from '../../utils/dateFormat';
-import { generateDailyReview } from '../../utils/reviewGenerator';
+import {
+  formatEntryTimeLabel,
+  formatJapaneseDate,
+} from '../../utils/dateFormat';
+import {
+  generateDailyReview,
+  getAvailableDailyDates,
+} from '../../utils/reviewGenerator';
+import { getYesterdayDateString } from '../../utils/storage';
 import WeeklyReview from '../WeeklyReview/WeeklyReview';
 import './DailyReview.css';
 
 export default function DailyReview({
   todayDate,
   entries,
-  todayEntries,
   dailyReviews,
   weeklyReviews,
-  memorableEntryId,
   onSelectMemorable,
   onSelectWeeklyMemorable,
   onUpdateReflectedReason,
   onOpenRecordSheet,
 }) {
   const [subTab, setSubTab] = useState('daily');
+  const [selectedDate, setSelectedDate] = useState(todayDate);
   const [editingReasonId, setEditingReasonId] = useState(null);
   const [draftReason, setDraftReason] = useState('');
 
-  const review = useMemo(
-    () => generateDailyReview(todayEntries),
-    [todayEntries]
+  const yesterdayDate = useMemo(
+    () => getYesterdayDateString(todayDate),
+    [todayDate]
   );
+
+  const availableDates = useMemo(
+    () => getAvailableDailyDates(entries, todayDate),
+    [entries, todayDate]
+  );
+
+  const resolvedDate = availableDates.includes(selectedDate)
+    ? selectedDate
+    : todayDate;
+  const currentDateIdx = availableDates.indexOf(resolvedDate);
+  const canGoPrev = currentDateIdx > 0;
+  const canGoNext =
+    currentDateIdx >= 0 && currentDateIdx < availableDates.length - 1;
+
+  const isToday = resolvedDate === todayDate;
+  const isYesterday = resolvedDate === yesterdayDate;
+
+  const targetEntries = useMemo(
+    () => entries.filter((entry) => entry.date === resolvedDate),
+    [entries, resolvedDate]
+  );
+
+  const memorableEntryId = dailyReviews?.[resolvedDate]?.memorableEntryId || null;
+
+  const review = useMemo(
+    () => generateDailyReview(targetEntries, { isToday }),
+    [targetEntries, isToday]
+  );
+
+  const handleStepDate = (delta) => {
+    const nextIdx = currentDateIdx + delta;
+    if (nextIdx < 0 || nextIdx >= availableDates.length) return;
+    setSelectedDate(availableDates[nextIdx]);
+    setEditingReasonId(null);
+    setDraftReason('');
+  };
 
   const startEditReflection = (entry) => {
     if (editingReasonId === entry.id) {
@@ -36,8 +78,11 @@ export default function DailyReview({
     setDraftReason(entry.reflectedReason || '');
   };
 
-  const handleSaveReflection = (entryId) => {
-    onUpdateReflectedReason(entryId, draftReason.trim() || null);
+  const handleSaveReflection = (event, entryId) => {
+    event.preventDefault();
+    const trimmed = draftReason.trim();
+    if (!trimmed) return;
+    onUpdateReflectedReason(entryId, trimmed);
     setEditingReasonId(null);
     setDraftReason('');
   };
@@ -99,7 +144,62 @@ export default function DailyReview({
         />
       ) : (
         <div className="daily-review__body">
-          {/* ① 今日の小さな発見（ルールベース自動生成・読むだけ） */}
+          {/* 日付ナビゲーター（今日・昨日・これまでの全記録日を静かに切り替え） */}
+          <div
+            className="period-navigator"
+            id="daily-period-navigator"
+            aria-label="振り返る日付の切り替え"
+          >
+            <button
+              type="button"
+              id="daily-prev-btn"
+              className="period-navigator__arrow"
+              disabled={!canGoPrev}
+              onClick={() => handleStepDate(-1)}
+              aria-label="前の記録日へ"
+            >
+              ‹
+            </button>
+
+            <div className="period-navigator__center">
+              <span className="period-navigator__label" id="daily-selected-label">
+                {formatJapaneseDate(resolvedDate)}
+              </span>
+              {isToday && <span className="period-navigator__tag">今日</span>}
+              {isYesterday && (
+                <span className="period-navigator__tag period-navigator__tag--sub">
+                  昨日
+                </span>
+              )}
+              {!isToday && (
+                <button
+                  type="button"
+                  id="daily-jump-today-btn"
+                  className="period-navigator__reset"
+                  onClick={() => {
+                    setSelectedDate(todayDate);
+                    setEditingReasonId(null);
+                    setDraftReason('');
+                  }}
+                >
+                  今日へ
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              id="daily-next-btn"
+              className="period-navigator__arrow"
+              disabled={!canGoNext}
+              onClick={() => handleStepDate(1)}
+              aria-label="次の記録日へ"
+            >
+              ›
+            </button>
+          </div>
+
+          {/* ① 小さな発見（ルールベース自動生成・読むだけ） */}
           <article
             className="discovery-card"
             id="daily-discovery-card"
@@ -109,7 +209,9 @@ export default function DailyReview({
               <span className="discovery-card__star" aria-hidden="true">
                 ✦
               </span>
-              <h2 id="discovery-heading">今日の小さな発見</h2>
+              <h2 id="discovery-heading">
+                {isToday ? '今日の小さな発見' : 'この日の小さな発見'}
+              </h2>
             </div>
 
             <p className="discovery-card__headline" id="daily-discovery-headline">
@@ -122,14 +224,16 @@ export default function DailyReview({
               <p className="discovery-card__reason-note">{review.reasonNote}</p>
             )}
 
-            {review.totalCount === 0 && (
+            {review.totalCount === 0 && (isToday || isYesterday) && (
               <button
                 type="button"
                 id="review-empty-record-btn"
                 className="discovery-card__action"
                 onClick={onOpenRecordSheet}
               >
-                ✦ 今日の選択をひとつ星に残す
+                {isToday
+                  ? '✦ 今日の選択をひとつ星に残す'
+                  : '✦ 選択をひとつ星に残す'}
               </button>
             )}
           </article>
@@ -189,7 +293,7 @@ export default function DailyReview({
           </article>
 
           {/* ③ 1タップ振り返り質問（任意） */}
-          {todayEntries.length > 0 && (
+          {targetEntries.length > 0 && (
             <article
               className="review-section-card"
               id="daily-question-card"
@@ -200,13 +304,15 @@ export default function DailyReview({
                   className="review-section-card__title"
                   id="daily-question-heading"
                 >
-                  今日のひとこと振り返り
+                  {isToday ? '今日のひとこと振り返り' : 'この日のひとこと振り返り'}
                 </h2>
                 <span className="review-section-card__opt">任意</span>
               </div>
 
               <p className="daily-question__prompt">
-                今日、最も印象に残った選択はどれですか？
+                {isToday
+                  ? '今日、最も印象に残った選択はどれですか？'
+                  : 'この日、最も印象に残った選択はどれですか？'}
               </p>
               <p className="daily-question__hint">
                 記録から1つタップするだけで残せます（選ばなくても大丈夫です）
@@ -215,9 +321,9 @@ export default function DailyReview({
               <div
                 className="memorable-options"
                 role="group"
-                aria-label="今日最も印象に残った選択"
+                aria-label="最も印象に残った選択"
               >
-                {todayEntries.map((entry) => {
+                {targetEntries.map((entry) => {
                   const cat = getCategoryInfo(entry.category);
                   const isPicked = memorableEntryId === entry.id;
                   return (
@@ -231,7 +337,10 @@ export default function DailyReview({
                           : 'memorable-option'
                       }
                       onClick={() =>
-                        onSelectMemorable(isPicked ? null : entry.id)
+                        onSelectMemorable(
+                          resolvedDate,
+                          isPicked ? null : entry.id
+                        )
                       }
                       aria-pressed={isPicked}
                     >
@@ -255,8 +364,8 @@ export default function DailyReview({
             </article>
           )}
 
-          {/* ④ 今日記録した活動一覧 ＆ 理由の再評価（任意） */}
-          {todayEntries.length > 0 && (
+          {/* ④ 記録した活動一覧 ＆ 理由の再評価（任意） */}
+          {targetEntries.length > 0 && (
             <article
               className="review-section-card"
               id="daily-entries-reflection"
@@ -267,19 +376,22 @@ export default function DailyReview({
                   className="review-section-card__title"
                   id="daily-entries-heading"
                 >
-                  今日の活動と理由のふりかえり
+                  {isToday
+                    ? '今日の活動と理由のふりかえり'
+                    : 'この日の活動と理由のふりかえり'}
                 </h2>
                 <span className="review-section-card__opt">任意</span>
               </div>
 
               <ul className="reflection-list">
-                {todayEntries.map((entry) => {
+                {targetEntries.map((entry) => {
                   const cat = getCategoryInfo(entry.category);
                   const originalReason = [entry.reasonPreset, entry.reasonText]
                     .filter(Boolean)
                     .join(' / ');
                   const isEditing = editingReasonId === entry.id;
                   const isMemorable = memorableEntryId === entry.id;
+                  const canSaveDraft = draftReason.trim().length > 0;
 
                   return (
                     <li
@@ -298,11 +410,13 @@ export default function DailyReview({
                           {cat.label}
                         </span>
                         <span className="reflection-item__time">
-                          {formatTime(entry.createdAt)}
+                          {formatEntryTimeLabel(entry)}
                         </span>
                         {isMemorable && (
                           <span className="reflection-item__memorable-tag">
-                            ✦ 今日の印象的な選択
+                            {isToday
+                              ? '✦ 今日の印象的な選択'
+                              : '✦ この日の印象的な選択'}
                           </span>
                         )}
                       </div>
@@ -346,9 +460,10 @@ export default function DailyReview({
                       </button>
 
                       {isEditing && (
-                        <div
+                        <form
                           className="reflection-editor"
                           id={`re-eval-editor-${entry.id}`}
+                          onSubmit={(e) => handleSaveReflection(e, entry.id)}
                         >
                           <p className="reflection-editor__note">
                             元の理由は残したまま、あとから気づいた理由を別で保存できます。
@@ -382,10 +497,10 @@ export default function DailyReview({
                           />
                           <div className="reflection-editor__actions">
                             <button
-                              type="button"
+                              type="submit"
                               id={`save-re-eval-${entry.id}`}
                               className="reflection-editor__save"
-                              onClick={() => handleSaveReflection(entry.id)}
+                              disabled={!canSaveDraft}
                             >
                               気づきを保存
                             </button>
@@ -403,7 +518,7 @@ export default function DailyReview({
                               </button>
                             )}
                           </div>
-                        </div>
+                        </form>
                       )}
                     </li>
                   );

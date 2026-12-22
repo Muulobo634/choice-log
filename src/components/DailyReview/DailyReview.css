@@ -144,11 +144,15 @@
   font-size: 0.9rem;
   color: var(--moonlight-primary);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .reflection-item__reason-line {
   font-size: 0.78rem;
   color: var(--moonlight-secondary);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .reflection-item__reason-label {
@@ -163,6 +167,8 @@
   font-size: 0.8rem;
   color: #dff0e8;
   line-height: 1.5;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .reflection-item__re-eval-label {
@@ -213,6 +219,7 @@
   color: #e2f2eb;
 }
 
+/* iOS Safari の自動ズームを防ぐため 1rem (16px) に設定 */
 .reflection-editor__input {
   width: 100%;
   padding: 9px 12px;
@@ -220,7 +227,7 @@
   background: rgba(7, 15, 24, 0.7);
   border: 1px solid rgba(244, 239, 224, 0.14);
   color: var(--moonlight-primary);
-  font-size: 0.84rem;
+  font-size: 1rem;
 }
 
 .reflection-editor__actions {
@@ -237,42 +244,16 @@
   color: #e2f2eb;
   font-size: 0.78rem;
   font-weight: 500;
+  transition: opacity 0.18s ease;
+}
+
+.reflection-editor__save:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
 }
 
 .reflection-editor__clear {
   padding: 6px 10px;
   font-size: 0.75rem;
   color: var(--moonlight-muted);
-}
-
-/* 準備中カード（ステップ 2-2 / 2-3 用） */
-.review-placeholder-card {
-  padding: 24px 20px;
-  border-radius: var(--radius-md);
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.review-placeholder-card__badge {
-  align-self: flex-start;
-  font-size: 0.7rem;
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--sage-subtle);
-  color: var(--cat-play);
-}
-
-.review-placeholder-card__title {
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--moonlight-primary);
-}
-
-.review-placeholder-card__body {
-  font-size: 0.83rem;
-  color: var(--moonlight-secondary);
-  line-height: 1.65;
 }

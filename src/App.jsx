@@ -79,7 +79,6 @@ export default function App() {
         entry.date <= period.endDate
     ).length;
   }, [entries, todayDate]);
-  const todayMemorableId = dailyReviews[todayDate]?.memorableEntryId || null;
 
   // PWA復帰時や別タブから戻った際に日付跨ぎを検知して自動更新する
   useEffect(() => {
@@ -282,10 +281,11 @@ export default function App() {
     setStorageWarning(!(entriesResult.ok && dailyOk && weeklyOk));
   };
 
-  const handleSelectMemorable = (entryId) => {
+  const handleSelectMemorable = (dateKey, entryId) => {
+    const targetDate = dateKey || todayDate;
     const updatedReviews = {
       ...dailyReviews,
-      [todayDate]: {
+      [targetDate]: {
         memorableEntryId: entryId,
         updatedAt: new Date().toISOString(),
       },
@@ -295,7 +295,12 @@ export default function App() {
     setStorageWarning(!result.ok);
 
     if (entryId) {
-      showGentleFeedback('今日の印象に残った選択をそっと残しました。', '#E8C382');
+      showGentleFeedback(
+        targetDate === todayDate
+          ? '今日の印象に残った選択をそっと残しました。'
+          : 'この日の印象に残った選択をそっと残しました。',
+        '#E8C382'
+      );
     }
   };
 
@@ -312,7 +317,7 @@ export default function App() {
     setStorageWarning(!result.ok);
 
     if (entryId) {
-      showGentleFeedback('今週のハイライトとして星を残しました。', '#E8C382');
+      showGentleFeedback('この週のハイライトとして星を残しました。', '#E8C382');
     }
   };
 
@@ -470,10 +475,8 @@ export default function App() {
           <DailyReview
             todayDate={todayDate}
             entries={entries}
-            todayEntries={todayEntries}
             dailyReviews={dailyReviews}
             weeklyReviews={weeklyReviews}
-            memorableEntryId={todayMemorableId}
             onSelectMemorable={handleSelectMemorable}
             onSelectWeeklyMemorable={handleSelectWeeklyMemorable}
             onUpdateReflectedReason={handleUpdateReflectedReason}

@@ -282,3 +282,85 @@
   color: var(--cat-create);
   margin-left: auto;
 }
+
+/* デイリー・ウィークリー共通の期間切替バー（過去日・過去週を静かに遡る） */
+.period-navigator {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+.period-navigator__arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--moonlight-primary);
+  background: rgba(255, 255, 255, 0.04);
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.period-navigator__arrow:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.period-navigator__arrow:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.period-navigator__center {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.period-navigator__label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--moonlight-primary);
+  letter-spacing: 0.02em;
+}
+
+.period-navigator__tag {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--sage-subtle);
+  color: var(--cat-play);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.period-navigator__tag--sub {
+  background: rgba(244, 239, 224, 0.09);
+  color: var(--moonlight-secondary);
+}
+
+.period-navigator__reset {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(138, 184, 166, 0.14);
+  border: 1px solid rgba(138, 184, 166, 0.3);
+  color: var(--cat-play);
+  font-size: 0.7rem;
+  font-weight: 500;
+  transition: background-color 0.18s ease;
+}
+
+.period-navigator__reset:hover {
+  background: rgba(138, 184, 166, 0.24);
+}

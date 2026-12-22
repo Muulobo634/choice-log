@@ -216,7 +216,7 @@
   color: var(--moonlight-secondary);
 }
 
-/* テキスト入力欄 */
+/* テキスト入力欄（iOS Safari の自動ズームを防ぐため 1rem = 16px 以上を維持） */
 .record-input,
 .record-textarea {
   width: 100%;
@@ -225,14 +225,14 @@
   background: rgba(7, 15, 24, 0.62);
   border: 1px solid rgba(244, 239, 224, 0.14);
   color: var(--moonlight-primary);
-  font-size: 0.95rem;
+  font-size: 1rem;
   transition: border-color 0.2s ease;
 }
 
 .record-input--compact {
   margin-top: 4px;
   padding: 10px 13px;
-  font-size: 0.86rem;
+  font-size: 1rem;
 }
 
 .record-input::placeholder,
@@ -249,7 +249,7 @@
 .record-textarea {
   resize: vertical;
   min-height: 68px;
-  font-size: 0.88rem;
+  font-size: 1rem;
   line-height: 1.55;
 }
 

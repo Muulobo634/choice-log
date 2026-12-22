@@ -18,6 +18,8 @@ import {
 import {
   generateDailyReview,
   generateWeeklyReview,
+  getAvailableDailyDates,
+  getAvailableWeekKeys,
 } from '../src/utils/reviewGenerator.js';
 import {
   compareEntriesNewestFirst,
@@ -282,4 +284,37 @@ test('yesterday logging handles month/year/leap boundaries, validates allowed da
   const sorted = [yEntry, blockedEntry].sort(compareEntriesNewestFirst);
   assert.equal(sorted[0].date, todayStr);
   assert.equal(sorted[1].date, yesterdayStr);
+});
+
+test('all-days and all-weeks review navigation includes every recorded date/week and formats past phrasing naturally', () => {
+  const entries = [
+    { id: 'a', date: '2026-11-10', category: 'learn', content: '先月の学習' },
+    { id: 'b', date: '2026-12-10', category: 'create', content: '先週の制作' },
+    { id: 'c', date: '2026-12-22', category: 'work', content: '今日の仕事' },
+  ];
+
+  const dates = getAvailableDailyDates(entries, '2026-12-22');
+  assert.deepEqual(dates, [
+    '2026-11-10',
+    '2026-12-10',
+    '2026-12-21',
+    '2026-12-22',
+  ]);
+
+  const weeks = getAvailableWeekKeys(entries, '2026-12-22');
+  assert.deepEqual(weeks, ['2026-11-09', '2026-12-07', '2026-12-14', '2026-12-21']);
+
+  const pastDaily = generateDailyReview([entries[0]], { isToday: false });
+  assert.equal(pastDaily.headline.startsWith('この日は'), true);
+
+  const pastWeekly = generateWeeklyReview(entries, {}, '2026-11-09', {
+    isCurrentWeek: false,
+    actualTodayDate: '2026-12-22',
+  });
+  assert.equal(pastWeekly.totalCount, 1);
+  assert.equal(pastWeekly.headline.startsWith('この週は'), true);
+  assert.equal(
+    pastWeekly.daysSummary.some((d) => d.isToday),
+    false
+  );
 });

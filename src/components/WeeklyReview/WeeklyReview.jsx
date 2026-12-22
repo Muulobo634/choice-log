@@ -1,7 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { getCategoryInfo } from '../../constants/choices';
 import { formatSlashDate } from '../../utils/dateFormat';
-import { generateWeeklyReview } from '../../utils/reviewGenerator';
+import {
+  generateWeeklyReview,
+  getAvailableWeekKeys,
+} from '../../utils/reviewGenerator';
+import { compareEntriesNewestFirst } from '../../utils/storage';
 import './WeeklyReview.css';
 
 function computeMiniStarCoords(id) {
@@ -28,29 +32,119 @@ export default function WeeklyReview({
   onSelectWeeklyMemorable,
   onOpenRecordSheet,
 }) {
+  const availableWeekKeys = useMemo(
+    () => getAvailableWeekKeys(entries, todayDate),
+    [entries, todayDate]
+  );
+
+  const currentWeekKey = availableWeekKeys[availableWeekKeys.length - 1];
+  const prevWeekKey =
+    availableWeekKeys.length >= 2
+      ? availableWeekKeys[availableWeekKeys.length - 2]
+      : null;
+
+  const [selectedWeekKey, setSelectedWeekKey] = useState(currentWeekKey);
+
+  const resolvedWeekKey = availableWeekKeys.includes(selectedWeekKey)
+    ? selectedWeekKey
+    : currentWeekKey;
+  const currentIdx = availableWeekKeys.indexOf(resolvedWeekKey);
+  const canGoPrev = currentIdx > 0;
+  const canGoNext =
+    currentIdx >= 0 && currentIdx < availableWeekKeys.length - 1;
+
+  const isCurrentWeek = resolvedWeekKey === currentWeekKey;
+  const isLastWeek = !isCurrentWeek && resolvedWeekKey === prevWeekKey;
+
   const report = useMemo(
-    () => generateWeeklyReview(entries, dailyReviews, todayDate),
-    [entries, dailyReviews, todayDate]
+    () =>
+      generateWeeklyReview(entries, dailyReviews, resolvedWeekKey, {
+        isCurrentWeek,
+        actualTodayDate: todayDate,
+      }),
+    [entries, dailyReviews, resolvedWeekKey, isCurrentWeek, todayDate]
   );
   const weekKey = report.week.weekKey;
   const weeklyMemorableId = weeklyReviews[weekKey]?.memorableEntryId || null;
 
-  // 1週間の星空成果カード用に星座標を計算（古い順に並べて柔らかい線でつなぐ）
+  // 1週間の星空成果カード用に星座標を明示的な時系列順（古い順）で計算して柔らかい線でつなぐ
   const chronologicalStars = useMemo(() => {
-    return [...report.weekEntries].reverse().map((entry) => {
-      const cat = getCategoryInfo(entry.category);
-      const coords = computeMiniStarCoords(entry.id);
-      return {
-        id: entry.id,
-        color: cat.color,
-        x: coords.x,
-        y: coords.y,
-      };
-    });
+    return [...report.weekEntries]
+      .sort((a, b) => compareEntriesNewestFirst(b, a))
+      .map((entry) => {
+        const cat = getCategoryInfo(entry.category);
+        const coords = computeMiniStarCoords(entry.id);
+        return {
+          id: entry.id,
+          color: cat.color,
+          x: coords.x,
+          y: coords.y,
+        };
+      });
   }, [report.weekEntries]);
+
+  const handleStepWeek = (delta) => {
+    const nextIdx = currentIdx + delta;
+    if (nextIdx < 0 || nextIdx >= availableWeekKeys.length) return;
+    setSelectedWeekKey(availableWeekKeys[nextIdx]);
+  };
+
+  const weekSubject = isCurrentWeek ? '今週' : 'この週';
+  const prevSubject = isCurrentWeek ? '先週' : '前週';
 
   return (
     <div className="weekly-review" id="weekly-review-panel">
+      {/* 週ナビゲーター（今週・先週・これまでの全記録週を静かに切り替え） */}
+      <div
+        className="period-navigator"
+        id="weekly-period-navigator"
+        aria-label="振り返る週の切り替え"
+      >
+        <button
+          type="button"
+          id="weekly-prev-btn"
+          className="period-navigator__arrow"
+          disabled={!canGoPrev}
+          onClick={() => handleStepWeek(-1)}
+          aria-label="前の週へ"
+        >
+          ‹
+        </button>
+
+        <div className="period-navigator__center">
+          <span className="period-navigator__label" id="weekly-selected-label">
+            {report.week.rangeLabel}
+          </span>
+          {isCurrentWeek && <span className="period-navigator__tag">今週</span>}
+          {isLastWeek && (
+            <span className="period-navigator__tag period-navigator__tag--sub">
+              先週
+            </span>
+          )}
+          {!isCurrentWeek && (
+            <button
+              type="button"
+              id="weekly-jump-current-btn"
+              className="period-navigator__reset"
+              onClick={() => setSelectedWeekKey(currentWeekKey)}
+            >
+              今週へ
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          id="weekly-next-btn"
+          className="period-navigator__arrow"
+          disabled={!canGoNext}
+          onClick={() => handleStepWeek(1)}
+          aria-label="次の週へ"
+        >
+          ›
+        </button>
+      </div>
+
       {/* ① 1週間の星空成果カード */}
       <article
         className="weekly-sky-card"
@@ -89,7 +183,7 @@ export default function WeeklyReview({
             {report.week.rangeLabel}
           </span>
           <span className="weekly-sky-card__total-pill">
-            ✦ 今週 {report.totalCount}個の星
+            ✦ {weekSubject} {report.totalCount}個の星
           </span>
         </div>
 
@@ -102,7 +196,7 @@ export default function WeeklyReview({
           {/* 月〜日の7日間の穏やかな記録リズム（休んだ日も責めない） */}
           <div
             className="week-days-strip"
-            aria-label="今週の曜日ごとの記録数"
+            aria-label={`${weekSubject}の曜日ごとの記録数`}
           >
             {report.daysSummary.map((day) => (
               <div
@@ -126,7 +220,7 @@ export default function WeeklyReview({
             ))}
           </div>
 
-          {report.totalCount === 0 && (
+          {report.totalCount === 0 && isCurrentWeek && (
             <button
               type="button"
               id="weekly-empty-record-btn"
@@ -150,17 +244,17 @@ export default function WeeklyReview({
             className="review-section-card__title"
             id="weekly-comparison-heading"
           >
-            先週との比較
+            {prevSubject}との比較
           </h2>
           <div className="weekly-comparison__counts">
             <span className="weekly-comparison__pill">
-              先週 {report.prevCount}件
+              {prevSubject} {report.prevCount}件
             </span>
             <span className="weekly-comparison__arrow" aria-hidden="true">
               →
             </span>
             <span className="weekly-comparison__pill weekly-comparison__pill--now">
-              今週 {report.totalCount}件
+              {weekSubject} {report.totalCount}件
             </span>
           </div>
         </div>
@@ -178,7 +272,7 @@ export default function WeeklyReview({
             className="review-section-card__title"
             id="weekly-category-heading"
           >
-            今週のカテゴリー別
+            {weekSubject}のカテゴリー別
           </h2>
           <span className="review-section-card__meta">
             合計 {report.totalCount}件
@@ -217,7 +311,7 @@ export default function WeeklyReview({
         </div>
       </article>
 
-      {/* ④ デイリーで選んだ印象的な選択 ＋ 今週の振り返り質問（任意） */}
+      {/* ④ デイリーで選んだ印象的な選択 ＋ 週の振り返り質問（任意） */}
       {report.weekEntries.length > 0 && (
         <article
           className="review-section-card"
@@ -229,7 +323,7 @@ export default function WeeklyReview({
               className="review-section-card__title"
               id="weekly-question-heading"
             >
-              今週の印象的だった選択
+              {weekSubject}の印象的だった選択
             </h2>
             <span className="review-section-card__opt">任意</span>
           </div>
@@ -263,16 +357,16 @@ export default function WeeklyReview({
           )}
 
           <p className="daily-question__prompt">
-            今週、いちばん心に残っている選択はどれですか？
+            {weekSubject}、いちばん心に残っている選択はどれですか？
           </p>
           <p className="daily-question__hint">
-            1つタップして今週のハイライトに残せます（任意）
+            1つタップして{weekSubject}のハイライトに残せます（任意）
           </p>
 
           <div
             className="memorable-options"
             role="group"
-            aria-label="今週いちばん心に残っている選択"
+            aria-label={`${weekSubject}いちばん心に残っている選択`}
           >
             {report.weekEntries.map((entry) => {
               const cat = getCategoryInfo(entry.category);
@@ -305,7 +399,7 @@ export default function WeeklyReview({
                   </span>
                   {isPicked && (
                     <span className="memorable-option__badge">
-                      ✦ 今週の星
+                      ✦ {isCurrentWeek ? '今週の星' : 'この週の星'}
                     </span>
                   )}
                 </button>
@@ -315,7 +409,7 @@ export default function WeeklyReview({
         </article>
       )}
 
-      {/* ⑤ 今週の活動一覧 */}
+      {/* ⑤ 対象週の活動一覧 */}
       {report.weekEntries.length > 0 && (
         <article
           className="review-section-card"
@@ -327,7 +421,7 @@ export default function WeeklyReview({
               className="review-section-card__title"
               id="weekly-entries-heading"
             >
-              今週の活動一覧
+              {weekSubject}の活動一覧
             </h2>
             <span className="review-section-card__meta">
               {report.weekEntries.length}件
@@ -355,7 +449,7 @@ export default function WeeklyReview({
                     </span>
                     {isWeeklyStar && (
                       <span className="reflection-item__memorable-tag">
-                        ✦ 今週の星
+                        ✦ {isCurrentWeek ? '今週の星' : 'この週の星'}
                       </span>
                     )}
                   </div>
