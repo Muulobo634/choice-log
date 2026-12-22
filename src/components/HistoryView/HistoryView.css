@@ -152,6 +152,22 @@
   color: var(--moonlight-muted);
 }
 
+.history-day-group__review-btn {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(138, 184, 166, 0.12);
+  border: 1px solid rgba(138, 184, 166, 0.26);
+  color: var(--cat-play);
+  font-size: 0.71rem;
+  font-weight: 500;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.history-day-group__review-btn:hover {
+  background: rgba(138, 184, 166, 0.22);
+  border-color: rgba(138, 184, 166, 0.44);
+}
+
 .history-load-more-btn {
   width: 100%;
   padding: 11px 16px;

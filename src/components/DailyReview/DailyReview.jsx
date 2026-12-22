@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { getCategoryInfo, REASON_PRESETS } from '../../constants/choices';
 import {
+  formatDateHeading,
   formatEntryTimeLabel,
   formatJapaneseDate,
 } from '../../utils/dateFormat';
@@ -14,6 +15,7 @@ import './DailyReview.css';
 
 export default function DailyReview({
   todayDate,
+  initialDate,
   entries,
   dailyReviews,
   weeklyReviews,
@@ -23,9 +25,14 @@ export default function DailyReview({
   onOpenRecordSheet,
 }) {
   const [subTab, setSubTab] = useState('daily');
-  const [selectedDate, setSelectedDate] = useState(todayDate);
+  const [selectedDate, setSelectedDate] = useState(
+    () => initialDate || todayDate
+  );
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [editingReasonId, setEditingReasonId] = useState(null);
   const [draftReason, setDraftReason] = useState('');
+
+  const todayYear = todayDate.slice(0, 4);
 
   const yesterdayDate = useMemo(
     () => getYesterdayDateString(todayDate),
@@ -35,6 +42,19 @@ export default function DailyReview({
   const availableDates = useMemo(
     () => getAvailableDailyDates(entries, todayDate),
     [entries, todayDate]
+  );
+
+  const countsByDate = useMemo(() => {
+    const map = {};
+    for (const entry of entries) {
+      map[entry.date] = (map[entry.date] || 0) + 1;
+    }
+    return map;
+  }, [entries]);
+
+  const pickerDatesDesc = useMemo(
+    () => [...availableDates].reverse(),
+    [availableDates]
   );
 
   const resolvedDate = availableDates.includes(selectedDate)
@@ -60,12 +80,23 @@ export default function DailyReview({
     [targetEntries, isToday]
   );
 
+  const selectDateAndReset = (nextDate) => {
+    setSelectedDate(nextDate);
+    setIsDatePickerOpen(false);
+    setEditingReasonId(null);
+    setDraftReason('');
+  };
+
   const handleStepDate = (delta) => {
     const nextIdx = currentDateIdx + delta;
     if (nextIdx < 0 || nextIdx >= availableDates.length) return;
-    setSelectedDate(availableDates[nextIdx]);
-    setEditingReasonId(null);
-    setDraftReason('');
+    selectDateAndReset(availableDates[nextIdx]);
+  };
+
+  const formatPickerDateLabel = (dateStr) => {
+    return dateStr.slice(0, 4) === todayYear
+      ? formatJapaneseDate(dateStr)
+      : formatDateHeading(dateStr);
   };
 
   const startEditReflection = (entry) => {
@@ -126,7 +157,10 @@ export default function DailyReview({
                 ? 'review-subtabs__btn review-subtabs__btn--active'
                 : 'review-subtabs__btn'
             }
-            onClick={() => setSubTab('weekly')}
+            onClick={() => {
+              setIsDatePickerOpen(false);
+              setSubTab('weekly');
+            }}
           >
             ウィークリー
           </button>
@@ -144,7 +178,7 @@ export default function DailyReview({
         />
       ) : (
         <div className="daily-review__body">
-          {/* 日付ナビゲーター（今日・昨日・これまでの全記録日を静かに切り替え） */}
+          {/* 日付ナビゲーター（1日ずつ遡る ‹/› ＋ 中央タップで一覧から直接ジャンプ） */}
           <div
             className="period-navigator"
             id="daily-period-navigator"
@@ -162,25 +196,43 @@ export default function DailyReview({
             </button>
 
             <div className="period-navigator__center">
-              <span className="period-navigator__label" id="daily-selected-label">
-                {formatJapaneseDate(resolvedDate)}
-              </span>
-              {isToday && <span className="period-navigator__tag">今日</span>}
-              {isYesterday && (
-                <span className="period-navigator__tag period-navigator__tag--sub">
-                  昨日
+              <button
+                type="button"
+                id="daily-picker-toggle"
+                className="period-navigator__picker-trigger"
+                onClick={() => setIsDatePickerOpen((prev) => !prev)}
+                aria-expanded={isDatePickerOpen}
+                aria-controls="daily-date-picker-list"
+              >
+                <span
+                  className="period-navigator__label"
+                  id="daily-selected-label"
+                >
+                  {formatPickerDateLabel(resolvedDate)}
                 </span>
-              )}
+                {isToday && <span className="period-navigator__tag">今日</span>}
+                {isYesterday && (
+                  <span className="period-navigator__tag period-navigator__tag--sub">
+                    昨日
+                  </span>
+                )}
+                <span
+                  className={
+                    isDatePickerOpen
+                      ? 'period-navigator__caret period-navigator__caret--open'
+                      : 'period-navigator__caret'
+                  }
+                  aria-hidden="true"
+                >
+                  ▾
+                </span>
+              </button>
               {!isToday && (
                 <button
                   type="button"
                   id="daily-jump-today-btn"
                   className="period-navigator__reset"
-                  onClick={() => {
-                    setSelectedDate(todayDate);
-                    setEditingReasonId(null);
-                    setDraftReason('');
-                  }}
+                  onClick={() => selectDateAndReset(todayDate)}
                 >
                   今日へ
                 </button>
@@ -198,6 +250,65 @@ export default function DailyReview({
               ›
             </button>
           </div>
+
+          {/* 日付一覧ジャンプピッカー */}
+          {isDatePickerOpen && (
+            <div className="period-picker" id="daily-date-picker-list">
+              <div className="period-picker__head">
+                <span>見たい日を選ぶ（全 {pickerDatesDesc.length}日）</span>
+                <button
+                  type="button"
+                  onClick={() => setIsDatePickerOpen(false)}
+                  aria-label="日付一覧を閉じる"
+                >
+                  閉じる
+                </button>
+              </div>
+              <ul className="period-picker__list" role="listbox" aria-label="記録日の一覧">
+                {pickerDatesDesc.map((dateStr) => {
+                  const count = countsByDate[dateStr] || 0;
+                  const isActive = dateStr === resolvedDate;
+                  return (
+                    <li key={dateStr}>
+                      <button
+                        type="button"
+                        id={`daily-pick-${dateStr}`}
+                        role="option"
+                        aria-selected={isActive}
+                        className={
+                          isActive
+                            ? 'period-picker__option period-picker__option--active'
+                            : 'period-picker__option'
+                        }
+                        onClick={() => selectDateAndReset(dateStr)}
+                      >
+                        <span className="period-picker__label">
+                          {formatPickerDateLabel(dateStr)}
+                        </span>
+                        {dateStr === todayDate && (
+                          <span className="period-navigator__tag">今日</span>
+                        )}
+                        {dateStr === yesterdayDate && (
+                          <span className="period-navigator__tag period-navigator__tag--sub">
+                            昨日
+                          </span>
+                        )}
+                        <span
+                          className={
+                            count > 0
+                              ? 'period-picker__count period-picker__count--lit'
+                              : 'period-picker__count'
+                          }
+                        >
+                          {count > 0 ? `✦ ${count}件` : '0件'}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
 
           {/* ① 小さな発見（ルールベース自動生成・読むだけ） */}
           <article

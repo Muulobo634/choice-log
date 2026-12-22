@@ -24,6 +24,7 @@ export default function HistoryView({
   weeklyReviews,
   onEditEntry,
   onDeleteEntry,
+  onOpenDayReview,
   onOpenRecordSheet,
   onExportBackup,
   onImportBackup,
@@ -242,6 +243,17 @@ export default function HistoryView({
                   <span className="history-day-group__count">
                     {dayEntries.length}件
                   </span>
+                  {onOpenDayReview && (
+                    <button
+                      type="button"
+                      id={`history-review-jump-${dateStr}`}
+                      className="history-day-group__review-btn"
+                      onClick={() => onOpenDayReview(dateStr)}
+                      aria-label={`${formatDateHeading(dateStr)}の振り返りを見る`}
+                    >
+                      振り返り ›
+                    </button>
+                  )}
                 </div>
 
                 <ul className="history-day-group__list">

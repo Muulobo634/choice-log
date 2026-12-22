@@ -4,6 +4,7 @@ import { formatSlashDate } from '../../utils/dateFormat';
 import {
   generateWeeklyReview,
   getAvailableWeekKeys,
+  getWeekInfo,
 } from '../../utils/reviewGenerator';
 import { compareEntriesNewestFirst } from '../../utils/storage';
 import './WeeklyReview.css';
@@ -32,6 +33,8 @@ export default function WeeklyReview({
   onSelectWeeklyMemorable,
   onOpenRecordSheet,
 }) {
+  const todayYear = todayDate.slice(0, 4);
+
   const availableWeekKeys = useMemo(
     () => getAvailableWeekKeys(entries, todayDate),
     [entries, todayDate]
@@ -44,6 +47,7 @@ export default function WeeklyReview({
       : null;
 
   const [selectedWeekKey, setSelectedWeekKey] = useState(currentWeekKey);
+  const [isWeekPickerOpen, setIsWeekPickerOpen] = useState(false);
 
   const resolvedWeekKey = availableWeekKeys.includes(selectedWeekKey)
     ? selectedWeekKey
@@ -55,6 +59,28 @@ export default function WeeklyReview({
 
   const isCurrentWeek = resolvedWeekKey === currentWeekKey;
   const isLastWeek = !isCurrentWeek && resolvedWeekKey === prevWeekKey;
+
+  const pickerWeeksDesc = useMemo(() => {
+    const countsByWeek = {};
+    for (const entry of entries) {
+      if (!entry?.date) continue;
+      const wk = getWeekInfo(entry.date, todayDate).weekKey;
+      countsByWeek[wk] = (countsByWeek[wk] || 0) + 1;
+    }
+
+    return [...availableWeekKeys].reverse().map((wk) => {
+      const info = getWeekInfo(wk, todayDate);
+      const label =
+        wk.slice(0, 4) === todayYear
+          ? info.rangeLabel
+          : `${wk.slice(0, 4)}年 ${info.rangeLabel}`;
+      return {
+        weekKey: wk,
+        label,
+        count: countsByWeek[wk] || 0,
+      };
+    });
+  }, [availableWeekKeys, entries, todayDate, todayYear]);
 
   const report = useMemo(
     () =>
@@ -83,18 +109,28 @@ export default function WeeklyReview({
       });
   }, [report.weekEntries]);
 
+  const selectWeekAndClose = (nextWeekKey) => {
+    setSelectedWeekKey(nextWeekKey);
+    setIsWeekPickerOpen(false);
+  };
+
   const handleStepWeek = (delta) => {
     const nextIdx = currentIdx + delta;
     if (nextIdx < 0 || nextIdx >= availableWeekKeys.length) return;
-    setSelectedWeekKey(availableWeekKeys[nextIdx]);
+    selectWeekAndClose(availableWeekKeys[nextIdx]);
   };
+
+  const selectedRangeDisplay =
+    resolvedWeekKey.slice(0, 4) === todayYear
+      ? report.week.rangeLabel
+      : `${resolvedWeekKey.slice(0, 4)}年 ${report.week.rangeLabel}`;
 
   const weekSubject = isCurrentWeek ? '今週' : 'この週';
   const prevSubject = isCurrentWeek ? '先週' : '前週';
 
   return (
     <div className="weekly-review" id="weekly-review-panel">
-      {/* 週ナビゲーター（今週・先週・これまでの全記録週を静かに切り替え） */}
+      {/* 週ナビゲーター（1週ずつ遡る ‹/› ＋ 中央タップで週一覧から直接ジャンプ） */}
       <div
         className="period-navigator"
         id="weekly-period-navigator"
@@ -112,21 +148,40 @@ export default function WeeklyReview({
         </button>
 
         <div className="period-navigator__center">
-          <span className="period-navigator__label" id="weekly-selected-label">
-            {report.week.rangeLabel}
-          </span>
-          {isCurrentWeek && <span className="period-navigator__tag">今週</span>}
-          {isLastWeek && (
-            <span className="period-navigator__tag period-navigator__tag--sub">
-              先週
+          <button
+            type="button"
+            id="weekly-picker-toggle"
+            className="period-navigator__picker-trigger"
+            onClick={() => setIsWeekPickerOpen((prev) => !prev)}
+            aria-expanded={isWeekPickerOpen}
+            aria-controls="weekly-picker-list"
+          >
+            <span className="period-navigator__label" id="weekly-selected-label">
+              {selectedRangeDisplay}
             </span>
-          )}
+            {isCurrentWeek && <span className="period-navigator__tag">今週</span>}
+            {isLastWeek && (
+              <span className="period-navigator__tag period-navigator__tag--sub">
+                先週
+              </span>
+            )}
+            <span
+              className={
+                isWeekPickerOpen
+                  ? 'period-navigator__caret period-navigator__caret--open'
+                  : 'period-navigator__caret'
+              }
+              aria-hidden="true"
+            >
+              ▾
+            </span>
+          </button>
           {!isCurrentWeek && (
             <button
               type="button"
               id="weekly-jump-current-btn"
               className="period-navigator__reset"
-              onClick={() => setSelectedWeekKey(currentWeekKey)}
+              onClick={() => selectWeekAndClose(currentWeekKey)}
             >
               今週へ
             </button>
@@ -144,6 +199,67 @@ export default function WeeklyReview({
           ›
         </button>
       </div>
+
+      {/* 週一覧ジャンプピッカー */}
+      {isWeekPickerOpen && (
+        <div className="period-picker" id="weekly-picker-list">
+          <div className="period-picker__head">
+            <span>見たい週を選ぶ（全 {pickerWeeksDesc.length}週）</span>
+            <button
+              type="button"
+              onClick={() => setIsWeekPickerOpen(false)}
+              aria-label="週一覧を閉じる"
+            >
+              閉じる
+            </button>
+          </div>
+          <ul
+            className="period-picker__list"
+            role="listbox"
+            aria-label="記録週の一覧"
+          >
+            {pickerWeeksDesc.map((item) => {
+              const isActive = item.weekKey === resolvedWeekKey;
+              return (
+                <li key={item.weekKey}>
+                  <button
+                    type="button"
+                    id={`weekly-pick-${item.weekKey}`}
+                    role="option"
+                    aria-selected={isActive}
+                    className={
+                      isActive
+                        ? 'period-picker__option period-picker__option--active'
+                        : 'period-picker__option'
+                    }
+                    onClick={() => selectWeekAndClose(item.weekKey)}
+                  >
+                    <span className="period-picker__label">{item.label}</span>
+                    {item.weekKey === currentWeekKey && (
+                      <span className="period-navigator__tag">今週</span>
+                    )}
+                    {item.weekKey === prevWeekKey &&
+                      item.weekKey !== currentWeekKey && (
+                        <span className="period-navigator__tag period-navigator__tag--sub">
+                          先週
+                        </span>
+                      )}
+                    <span
+                      className={
+                        item.count > 0
+                          ? 'period-picker__count period-picker__count--lit'
+                          : 'period-picker__count'
+                      }
+                    >
+                      {item.count > 0 ? `✦ ${item.count}件` : '0件'}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* ① 1週間の星空成果カード */}
       <article

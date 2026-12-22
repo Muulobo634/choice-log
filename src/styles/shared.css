@@ -364,3 +364,94 @@
 .period-navigator__reset:hover {
   background: rgba(138, 184, 166, 0.24);
 }
+
+.period-navigator__picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  transition: background-color 0.18s ease;
+}
+
+.period-navigator__picker-trigger:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.period-navigator__caret {
+  font-size: 0.68rem;
+  color: var(--moonlight-muted);
+  transition: transform 0.2s ease;
+}
+
+.period-navigator__caret--open {
+  transform: rotate(180deg);
+}
+
+.period-picker {
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: rgba(11, 22, 34, 0.96);
+  border: 1px solid rgba(244, 239, 224, 0.14);
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.period-picker__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 4px;
+  font-size: 0.72rem;
+  color: var(--moonlight-muted);
+}
+
+.period-picker__list {
+  list-style: none;
+  max-height: 230px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.period-picker__option {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.period-picker__option:hover {
+  background: rgba(255, 255, 255, 0.065);
+}
+
+.period-picker__option--active {
+  background: #23413d;
+  border-color: #79aa99;
+}
+
+.period-picker__label {
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--moonlight-primary);
+}
+
+.period-picker__count {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--moonlight-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.period-picker__count--lit {
+  color: var(--cat-create);
+}

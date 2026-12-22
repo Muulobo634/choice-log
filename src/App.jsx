@@ -53,6 +53,8 @@ export default function App() {
   const [weeklyReviews, setWeeklyReviews] = useState(() => loadWeeklyReviews());
   const [todayDate, setTodayDate] = useState(() => getLocalDateString());
   const [activeTab, setActiveTab] = useState('home');
+  const [reviewInitialDate, setReviewInitialDate] = useState(null);
+  const [reviewMountKey, setReviewMountKey] = useState(0);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
   const [newlyAddedId, setNewlyAddedId] = useState(null);
@@ -145,7 +147,17 @@ export default function App() {
   }, []);
 
   const handleChangeTab = useCallback((nextTab) => {
+    if (nextTab === 'review') {
+      setReviewInitialDate(null);
+    }
     setActiveTab(nextTab);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleOpenDayReview = useCallback((dateStr) => {
+    setReviewInitialDate(dateStr);
+    setReviewMountKey((prev) => prev + 1);
+    setActiveTab('review');
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -473,7 +485,9 @@ export default function App() {
       {activeTab === 'review' && (
         <main className="app-main" id="app-main">
           <DailyReview
+            key={reviewMountKey}
             todayDate={todayDate}
+            initialDate={reviewInitialDate || todayDate}
             entries={entries}
             dailyReviews={dailyReviews}
             weeklyReviews={weeklyReviews}
@@ -494,6 +508,7 @@ export default function App() {
             weeklyReviews={weeklyReviews}
             onEditEntry={handleStartEditEntry}
             onDeleteEntry={handleDeleteEntry}
+            onOpenDayReview={handleOpenDayReview}
             onOpenRecordSheet={handleOpenNewRecord}
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
